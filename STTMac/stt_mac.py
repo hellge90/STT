@@ -2,8 +2,12 @@
 where your cursor is. Runs Whisper locally (free, offline). One app: this window plus the background work.
 Closing the window keeps dictation running; Cmd+Q quits it. build.sh turns this file into STT Dictation.app."""
 import configparser, ctypes, ctypes.util, difflib, math, os, plistlib, queue, re, shutil, struct, subprocess, sys
-import tempfile, threading, time, traceback, wave
+import multiprocessing, tempfile, threading, time, traceback, wave
 from ctypes import c_bool, c_char_p, c_double, c_int32, c_long, c_uint16, c_uint32, c_uint64, c_void_p
+
+# The speech engine starts a small helper process with this same app file. This line makes that one be the
+# helper and nothing else; without it, the whole app would open again.
+multiprocessing.freeze_support()
 
 APP_ID = "io.github.hellge90.STTDictation"
 TITLE = "STT Dictation"

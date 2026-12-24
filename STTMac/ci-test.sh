@@ -31,6 +31,7 @@ echo "== first start"
 open "$APP"; sleep 8; shot 1-first-start
 wait_log "ready in" 150; result "starts and downloads the model" $?
 sleep 2; shot 2-ready
+[ "$(grep -c starting "$LOG")" = 1 ]; result "only one copy runs" $?
 [ -f "$HOME/Library/LaunchAgents/$ID.plist" ]; result "start at login is set" $?
 
 echo "== hotkey, silence timer, paste"
@@ -54,7 +55,18 @@ mark; speak "Hey dude"; sleep 1.5; speak "The quick brown fox jumps over the laz
 wait_log "pasted into" 40; result "phrase, pause, then the message" $?
 sleep 1; shot 4-hands-free
 osascript -e 'tell application "System Events" to keystroke "s" using command down'; sleep 1; cat /tmp/note.txt; echo
+grep -qi 'bring some potions' /tmp/note.txt && grep -qi 'lazy dog' /tmp/note.txt; result "both hands-free texts are in TextEdit" $?
+! grep -qi 'hey dude' /tmp/note.txt; result "the phrase itself is not typed" $?
 open "$APP"; sleep 3; shot 5-window-again
+osascript -e 'tell application "System Events" to tell process "STT Dictation" to get name of every UI element of window 1' 2>&1 | head -c 600; echo
+W=$(osascript -e 'tell application "System Events" to tell process "STT Dictation" to get position of window 1' | tr -d ' '); echo "window at $W"
+click() { osascript -e "tell application \"System Events\" to click at {$((${W%,*}+$1)), $((${W#*,}+$2))}" >/dev/null 2>&1 || true; }
+brew install --quiet cliclick >/dev/null 2>&1; click() { cliclick "c:$((${W%,*}+$1)),$((${W#*,}+$2))"; }
+click 575 167; sleep 1; shot 6-press-a-key
+osascript -e 'tell application "System Events" to key code 40 using {control down, option down}'; sleep 1; shot 7-hotkey-changed
+grep -q '^hotkey = ctrl+alt+k' "$INI"; result "hotkey changed in the window" $?
+click 575 251; sleep 1; shot 8-languages
+osascript -e 'tell application "System Events" to key code 53'; 
 ps aux | grep "[S]TT Dictation.app" | tee "$OUT/ps.txt" | head -3
 cp "$LOG" "$INI" "$OUT/"; echo "== log"; cat "$LOG"; echo "== results"; cat "$OUT/results.txt"
 exit $FAILED
