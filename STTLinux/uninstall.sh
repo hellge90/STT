@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Remove the dictation service and hotkey. Keeps this folder; pass --all to also delete
-# the Python environment (.venv) and the downloaded Whisper models.
+# Remove the dictation service, hotkey and app entry. Keeps this folder; pass --all to also delete
+# your settings, the Python environment (.venv) and the downloaded Whisper models.
 set -uo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KB_PATH="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/stt-dictate/"
@@ -8,6 +8,9 @@ KB_PATH="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/stt-di
 systemctl --user disable --now stt.service 2>/dev/null
 rm -f "$HOME/.config/systemd/user/stt.service"
 systemctl --user daemon-reload
+rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.hellge90.STTDictation.desktop"
+R="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+rm -f "$R"/stt.sock "$R"/stt.state "$R"/stt-log.txt "$R"/stt-{start,stop,cancel}.wav
 
 if command -v gsettings >/dev/null; then
   LIST="$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)"
@@ -17,7 +20,15 @@ if command -v gsettings >/dev/null; then
 fi
 
 if [ "${1:-}" = "--all" ]; then
-  rm -rf "$DIR/.venv" "$HOME"/.cache/huggingface/hub/models--Systran--faster-whisper-* \
-         "$HOME"/.cache/huggingface/hub/models--mobiuslabsgmbh--faster-whisper-*
+  # Hugging Face keeps the models' data in a folder shared with other programs, so let it delete only ours
+  "$DIR/.venv/bin/python" - <<'EOF'
+from huggingface_hub import scan_cache_dir
+ours = {"Systran/faster-whisper-small", "Systran/faster-whisper-base", "mobiuslabsgmbh/faster-whisper-large-v3-turbo"}
+cache = scan_cache_dir()
+found = [rev.commit_hash for repo in cache.repos if repo.repo_id in ours for rev in repo.revisions]
+if found:
+    cache.delete_revisions(*found).execute()
+EOF
+  rm -rf "$DIR/.venv" "${XDG_CONFIG_HOME:-$HOME/.config}/stt-dictation"
 fi
 echo "Removed. (The /dev/uinput udev rule, if setup added one, is /etc/udev/rules.d/60-stt-uinput.rules.)"
