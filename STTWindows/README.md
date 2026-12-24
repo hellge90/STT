@@ -63,6 +63,15 @@ Open with Notepad, change, save, then double-click **Restart.bat**.
   Set e.g. `language = en` to always use English.
 - `beeps = no` turns the sounds off.
 
+## Uninstall
+
+Open **Settings → Apps → Installed apps**, find **STT Dictation**, click **⋯ → Uninstall**.
+You can also use **STT Dictation - Uninstall** in the Start menu, or double-click **Uninstall.bat**.
+
+It stops the program and removes the shortcuts, the speech model, the Python environment, the
+log and the program's files. The folder goes too, unless you put other files of your own in it.
+Python 3.12 stays installed in case something else uses it; remove it in Settings → Apps if not.
+
 ## Files
 
 | File | What it does |
@@ -71,7 +80,7 @@ Open with Notepad, change, save, then double-click **Restart.bat**.
 | `Change hotkey.bat` | Pick a new hotkey by pressing it |
 | `Restart.bat` | Restart after changing settings |
 | `Stop.bat` | Stop until next Windows start |
-| `Uninstall.bat` | Removes it completely (then delete the folder) |
+| `Uninstall.bat` | Removes it completely (same as Settings → Apps → Uninstall) |
 | `stt_windows.py` | The program |
 | `change_hotkey.py` | The Change hotkey window |
 | `settings.ini` | Your settings |

@@ -23,8 +23,7 @@ If you try the Windows version, please open an issue and include:
 - how long it takes from releasing the hotkey to the text appearing
 - the log file, `%LOCALAPPDATA%\STTDictation\stt.log`, if something went wrong
 
-Known gap: the Windows version doesn't show up in Settings → Apps yet. To remove it, run
-`Uninstall.bat` in the install folder, then delete the folder.
+To remove the Windows version: Settings → Apps → Installed apps → STT Dictation → Uninstall.
 
 ## Install
 

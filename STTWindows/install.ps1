@@ -49,11 +49,11 @@ $Model = if ($ini) { ($ini -split '=', 2)[1].Trim() } else { "auto" }
 if ($Model -eq "auto") { $Model = if ($Gpu) { "large-v3-turbo" } else { "small" } }
 Say "3/5 Downloading Whisper model '$Model' (once; up to 1.6 GB)"
 $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"
-& $Py -c "from faster_whisper.utils import download_model; print(download_model('$Model'))"
+$ModelPath = & $Py -c "from faster_whisper.utils import download_model; print(download_model('$Model'))" | Select-Object -Last 1
 if ($LASTEXITCODE -ne 0) { Fail "Model download failed. Check the internet connection and try again." }
 
 # 4. Shortcuts: start with Windows + Start menu --------------------------------
-Say "4/5 Start with Windows"
+Say "4/5 Start with Windows, Start menu and Settings -> Apps"
 $Shell = New-Object -ComObject WScript.Shell
 $Targets = @(
     (Join-Path ([Environment]::GetFolderPath("Startup")) "STT Dictation.lnk"),
@@ -73,6 +73,33 @@ $s.Arguments = "`"$(Join-Path $Dir 'change_hotkey.py')`""
 $s.WorkingDirectory = $Dir
 $s.Description = "Pick a new hotkey for STT Dictation"
 $s.Save()
+$s = $Shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Programs")) "STT Dictation - Uninstall.lnk"))
+$s.TargetPath = Join-Path $Dir "Uninstall.bat"
+$s.WorkingDirectory = $env:TEMP
+$s.Description = "Remove STT Dictation from this PC"
+$s.Save()
+
+# Entry in Settings -> Apps -> Installed apps (per user, so no admin rights needed)
+function Get-Bytes($path) {
+    [long](Get-ChildItem $path -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+}
+$Bytes = Get-Bytes $Dir
+if ($ModelPath -and (Test-Path $ModelPath.Trim())) { $Bytes += Get-Bytes (Split-Path (Split-Path $ModelPath.Trim())) }
+$Key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\STTDictation"
+New-Item -Path $Key -Force | Out-Null
+$Values = @{
+    DisplayName     = "STT Dictation"
+    DisplayVersion  = "1.0"
+    Publisher       = "STT Dictation"
+    Comments        = "Press a hotkey, talk, press it again: your words are typed"
+    InstallLocation = $Dir
+    InstallDate     = (Get-Date -Format "yyyyMMdd")
+    UninstallString = "`"$env:ComSpec`" /c `"`"$(Join-Path $Dir 'Uninstall.bat')`"`""
+}
+foreach ($name in $Values.Keys) { New-ItemProperty -Path $Key -Name $name -Value $Values[$name] -PropertyType String -Force | Out-Null }
+New-ItemProperty -Path $Key -Name EstimatedSize -Value ([int]($Bytes / 1KB)) -PropertyType DWord -Force | Out-Null
+New-ItemProperty -Path $Key -Name NoModify -Value 1 -PropertyType DWord -Force | Out-Null
+New-ItemProperty -Path $Key -Name NoRepair -Value 1 -PropertyType DWord -Force | Out-Null
 
 # 5. Start it now ------------------------------------------------------------------
 Say "5/5 Starting STT Dictation"
@@ -84,4 +111,5 @@ $hot = if ($hot) { ($hot -split '=', 2)[1].Trim() } else { "F11" }
 Write-Host "`nDone! Wait for the double beep (a few seconds), then press $hot, talk, and press $hot again." -ForegroundColor Green
 Write-Host "To pick another key: Start menu -> STT Dictation - Change hotkey (or Change hotkey.bat)."
 Write-Host "It starts by itself with Windows from now on. Log: $env:LOCALAPPDATA\STTDictation\stt.log"
+Write-Host "To remove it: Settings -> Apps -> Installed apps -> STT Dictation -> Uninstall."
 Read-Host "`nPress Enter to close"
