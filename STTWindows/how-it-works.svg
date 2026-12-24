@@ -18,7 +18,7 @@
 
   <!-- Title -->
   <text x="600" y="62" text-anchor="middle" class="h1">STT Dictation: free voice typing on your own PC</text>
-  <text x="600" y="94" text-anchor="middle" class="sub">Press a key, talk, press it again, and your words appear where your cursor is</text>
+  <text x="600" y="94" text-anchor="middle" class="sub">Press a key and talk. When you go quiet, your words appear where your cursor is</text>
 
   <!-- ===== Set up once ===== -->
   <rect x="40" y="125" width="1120" height="250" rx="18" fill="#eaf1fd" stroke="#c9dafa"/>
@@ -30,9 +30,9 @@
     <circle cx="100" cy="220" r="15" fill="#2a5bd7"/><text x="100" y="226" text-anchor="middle" class="num">1</text>
     <!-- folder icon -->
     <path d="M232,206 h22 l6,7 h20 v32 h-48 z" fill="#ffd46b" stroke="#d9a520"/>
-    <text x="90" y="278" class="t">Unzip the folder</text>
-    <text x="90" y="302" class="s">Put it somewhere</text>
-    <text x="90" y="322" class="s">it can stay</text>
+    <text x="90" y="278" class="t">Get the folder</text>
+    <text x="90" y="302" class="s">Download from GitHub</text>
+    <text x="90" y="322" class="s">and unzip it</text>
   </g>
   <path d="M308,265 h22" class="line"/>
   <g>
@@ -55,7 +55,7 @@
     <rect x="802" y="238" width="32" height="5" rx="2" fill="#2a5bd7"/>
     <text x="630" y="278" class="t">It installs everything</text>
     <text x="630" y="302" class="s">Python, Whisper AI model</text>
-    <text x="630" y="322" class="s">(1.6 GB, downloaded once)</text>
+    <text x="630" y="322" class="s">(downloaded once)</text>
   </g>
   <path d="M868,265 h22" class="line"/>
   <g>
@@ -93,7 +93,7 @@
     <path d="M370,536 v10 M358,548 h24" stroke="#1a8a4a" stroke-width="3.5" stroke-linecap="round"/>
     <path d="M404,494 q8,10 0,20 M412,488 q14,16 0,32" stroke="#7cc79d" stroke-width="3" fill="none" stroke-linecap="round"/>
     <text x="370" y="582" text-anchor="middle" class="t">Talk</text>
-    <text x="370" y="606" text-anchor="middle" class="s">English or Norwegian,</text>
+    <text x="370" y="606" text-anchor="middle" class="s">about 100 languages,</text>
     <text x="370" y="625" text-anchor="middle" class="s">picked automatically</text>
   </g>
   <path d="M463,553 h22" class="line"/>
@@ -102,10 +102,10 @@
     <rect x="490" y="468" width="180" height="170" rx="14" fill="#fff" stroke="#c3e8d2"/>
     <rect x="545" y="488" width="70" height="56" rx="9" fill="#fff" stroke="#1d2433" stroke-width="2.5"/>
     <rect x="545" y="538" width="70" height="8" rx="4" fill="#1d2433"/>
-    <text x="580" y="524" text-anchor="middle" font-size="20" font-weight="700" fill="#1d2433">F11</text>
-    <text x="580" y="582" text-anchor="middle" class="t">Press F11 again</text>
-    <text x="580" y="606" text-anchor="middle" class="s">falling beep:</text>
-    <text x="580" y="625" text-anchor="middle" class="s">done listening</text>
+    <text x="580" y="524" text-anchor="middle" font-size="20" font-weight="700" fill="#1d2433">2 s</text>
+    <text x="580" y="582" text-anchor="middle" class="t">Go quiet</text>
+    <text x="580" y="606" text-anchor="middle" class="s">falling beep: it stops</text>
+    <text x="580" y="625" text-anchor="middle" class="s">by itself</text>
   </g>
   <path d="M673,553 h22" class="line"/>
   <!-- Whisper GPU -->
@@ -118,8 +118,8 @@
       <path d="M783,541 v4 M793,541 v4 M803,541 v4 M813,541 v4 M823,541 v4"/>
     </g>
     <text x="800" y="582" text-anchor="middle" class="t">Whisper AI</text>
-    <text x="800" y="606" text-anchor="middle" class="s">on your own graphics card,</text>
-    <text x="800" y="625" text-anchor="middle" class="s">about 0.5 seconds</text>
+    <text x="800" y="606" text-anchor="middle" class="s">on your own PC,</text>
+    <text x="800" y="625" text-anchor="middle" class="s">0.5 to 3 seconds</text>
   </g>
   <path d="M903,553 h22" class="line"/>
   <!-- Pasted -->

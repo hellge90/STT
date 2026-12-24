@@ -26,9 +26,9 @@ Press a key, say it, and your words appear where your cursor is.</p>
 | Press a key, talk, get text | ✅ | ✅ |
 | Detects your language | ✅ | ✅ |
 | Starts by itself with the PC | ✅ | ✅ |
-| Stops by itself when you go quiet (2 seconds, adjustable) | ✅ | soon |
-| Hands-free: say "Hey dude", or your own phrase (optional) | ✅ | soon |
-| One window for all settings | ✅ | soon |
+| Stops by itself when you go quiet (2 seconds, adjustable) | ✅ | ✅ |
+| Hands-free: say "Hey dude", or your own phrase (optional) | ✅ | ✅ |
+| One window for all settings | ✅ | ✅ |
 | World of Warcraft chat | ✅ | |
 
 ## Install
@@ -45,12 +45,13 @@ To change anything later, press the Windows key, type `stt` and press Enter. [Mo
 ### Linux
 
 ```bash
-git clone https://github.com/hellge90/STT.git
-cd STT/STTLinux
+wget -qO- https://github.com/hellge90/STT/archive/refs/heads/main.tar.gz | tar xz
+cd STT-main/STTLinux
 ./setup.sh
 ```
 
-When it says **Ready**, press **F11** and talk. [More about the Linux version](STTLinux/README.md)
+When it says **Ready**, press **F11** and talk. To change anything later, open **STT Dictation** from your apps.
+[More about the Linux version](STTLinux/README.md)
 
 ## How it works
 
@@ -75,17 +76,17 @@ language downloads nothing. Which model you get depends on your PC:
 
 | Model | Used for | Size |
 |---|---|---|
-| [`large-v3-turbo`](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo) | PCs with an NVIDIA card, and the default on Linux | 1.6 GB |
-| [`small`](https://huggingface.co/Systran/faster-whisper-small) | Windows PCs without one | 490 MB |
+| [`large-v3-turbo`](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo) | PCs with an NVIDIA card | 1.6 GB |
+| [`small`](https://huggingface.co/Systran/faster-whisper-small) | PCs without one | 490 MB |
 | [`base`](https://huggingface.co/Systran/faster-whisper-base) | Only to listen for the wake phrase, on PCs without an NVIDIA card | 150 MB |
 
 **Where it ends up on Windows:** the program in `%LOCALAPPDATA%\Programs\STTDictation`, the log in
 `%LOCALAPPDATA%\STTDictation`, and the speech models in `%USERPROFILE%\.cache\huggingface`. It also adds one
 Start menu entry and one startup shortcut. Uninstalling removes all of it except Python.
 
-**On Linux** the program and its Python packages stay in the folder you run it from. `setup.sh` also adds a
-systemd user service, the F11 shortcut (GNOME), and a few small system packages if they're missing, such as
-`wl-clipboard`. It asks for your password for those, and for a rule that lets it press the paste key.
+**On Linux** the program and its Python packages stay in the folder you run it from, and your settings are in
+`~/.config/stt-dictation`. `setup.sh` also adds a systemd user service, an app menu entry, the F11 shortcut
+(GNOME), and a few small system packages if they're missing, such as `wl-clipboard`. It asks for your password for those, and for a rule that lets it press the paste key.
 
 After the install, the program itself needs no internet.
 
@@ -108,11 +109,11 @@ py -3.12 -m venv .venv
 
 ```bash
 sudo apt install pipewire-bin wl-clipboard python3-venv
-cd STT/STTLinux
+cd STT-main/STTLinux
 python3 -m venv .venv
 .venv/bin/pip install faster-whisper numpy
-# without an NVIDIA card, use the small model
-STT_MODEL=small .venv/bin/python stt_daemon.py
+# downloads the speech model the first time
+.venv/bin/python stt_daemon.py
 ```
 
 Leave that running, and set a keyboard shortcut to run `stt-toggle` in the same folder. To paste the text for
@@ -126,10 +127,10 @@ you it needs access to `/dev/uinput`; `setup.sh` step 2 shows the rule for that.
 | | Tested | Not tested yet |
 |---|---|---|
 | **Windows** | A fresh Windows 10 in a virtual machine, without a graphics card: install, dictation, silence timer, wake phrase, settings, start with Windows, uninstall | NVIDIA graphics cards, Windows 11, the real World of Warcraft (tried with a stand-in window) |
-| **Linux** | Used every day on Ubuntu with GNOME and an NVIDIA card | Other distributions and desktops |
+| **Linux** | A fresh Ubuntu 26.04 in a virtual machine, without a graphics card: install, update from the old version, dictation, silence timer, wake phrase, settings, start at login, uninstall. The previous version is used every day with an NVIDIA card | This version on an NVIDIA card, other distributions and desktops |
 
 **Can you help fill the gaps?** [Open an issue](https://github.com/hellge90/STT/issues) and say which system
-and graphics card you have, what worked and what didn't. On Windows, attach the log: **Open log** in the
+and graphics card you have, what worked and what didn't. Attach the log: **Open log** in the
 STT Dictation window. It contains the sentences you dictated, so remove anything private first.
 
 ## License
