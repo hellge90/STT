@@ -1,0 +1,10 @@
+# The copy installed and running on this PC (has a 2.5 GB Python environment)
+STTDone/
+
+# Built release zips: made from the STTLinux/ and STTWindows/ folders
+*.zip
+
+# Python
+.venv/
+__pycache__/
+*.pyc
