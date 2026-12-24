@@ -262,16 +262,26 @@ def parse_hotkey(s):
 
 
 # ---------- Whisper ----------
+def whisper(name, **options):
+    """Load a model from this PC; only go online if it has not been downloaded yet."""
+    from faster_whisper import WhisperModel
+    from huggingface_hub.errors import LocalEntryNotFoundError
+    try:
+        return WhisperModel(name, local_files_only=True, **options)
+    except (LocalEntryNotFoundError, FileNotFoundError):
+        log(f"downloading model {name}")
+        return WhisperModel(name, **options)
+
+
 def load_model():
     import ctranslate2
-    from faster_whisper import WhisperModel
     import numpy as np
     # with "auto", look for an NVIDIA GPU first: trying the GPU model would download all of it (1.6 GB)
     want_gpu = DEVICE == "cuda" or (DEVICE == "auto" and ctranslate2.get_cuda_device_count() > 0)
     if want_gpu:
         try:
             name = "large-v3-turbo" if MODEL == "auto" else MODEL
-            m = WhisperModel(name, device="cuda", compute_type="float16")
+            m = whisper(name, device="cuda", compute_type="float16")
             m.transcribe(np.zeros(RATE, np.float32), beam_size=1)
             return m, name, "GPU"
         except Exception as e:
@@ -279,7 +289,7 @@ def load_model():
                 raise
             log("GPU not used:", e)
     name = "small" if MODEL == "auto" else MODEL
-    return WhisperModel(name, device="cpu", compute_type="int8"), name, "CPU"
+    return whisper(name, device="cpu", compute_type="int8"), name, "CPU"
 
 
 # ---------- wake phrase ----------
@@ -311,8 +321,8 @@ def main():
     model, name, where = load_model()
     wake_model = model
     if WAKE and where == "CPU" and name not in ("tiny", "base"):
-        from faster_whisper import WhisperModel  # a small, quick model, so listening all the time stays light
-        wake_model = WhisperModel("base", device="cpu", compute_type="int8", cpu_threads=2)
+        # a small, quick model, so listening all the time stays light
+        wake_model = whisper("base", device="cpu", compute_type="int8", cpu_threads=2)
     log(f"model {name} on {where} ready in {time.time() - t:.1f}s, hotkey {HOTKEY}" + (f", wake phrase {WAKE!r}" if WAKE else ""))
 
     # chunks: the recording. heard: what the microphone picks up between recordings (only with a wake
