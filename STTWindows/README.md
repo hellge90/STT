@@ -22,6 +22,7 @@ Nothing is sent to the internet, and there is no account or subscription.
    - It installs Python if needed (with winget, or from python.org if winget is missing), downloads the speech model (up to 1.6 GB) and takes a
      few minutes. No admin password is needed.
 3. When you hear a **double beep**, it is ready. From now on it starts by itself with Windows.
+   After you log in it can take up to a minute before the double beep; the hotkey does nothing until then.
 
 Best with an NVIDIA graphics card (about half a second per sentence). Without one it still
 works, just slower, using a smaller model.
