@@ -46,6 +46,11 @@ if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
 with open(os.path.join(DATA, "stt.pid"), "w") as f:
     f.write(str(os.getpid()))
 
+# ---------- Visual C++ runtime from the msvc-runtime pip package (a fresh Windows doesn't have it) ----------
+_vc = os.path.join(sys.prefix, "Scripts")
+if os.path.isdir(_vc):
+    os.add_dll_directory(_vc)
+
 # ---------- CUDA libraries from the pip wheels ----------
 _sp = os.path.join(sys.prefix, "Lib", "site-packages", "nvidia")
 for sub in ("cublas", "cudnn"):
@@ -242,9 +247,11 @@ def parse_hotkey(s):
 
 # ---------- Whisper ----------
 def load_model():
+    import ctranslate2
     from faster_whisper import WhisperModel
     import numpy as np
-    want_gpu = DEVICE in ("auto", "cuda")
+    # with "auto", look for an NVIDIA GPU first: trying the GPU model would download all of it (1.6 GB)
+    want_gpu = DEVICE == "cuda" or (DEVICE == "auto" and ctranslate2.get_cuda_device_count() > 0)
     if want_gpu:
         try:
             name = "large-v3-turbo" if MODEL == "auto" else MODEL

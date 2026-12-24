@@ -110,7 +110,8 @@ def main():
     save_btn = tk.Button(buttons, text="Save", width=10, state="disabled", command=save)
     save_btn.pack(side="left", padx=6)
     tk.Button(buttons, text="Cancel", width=10, command=close).pack(side="left", padx=6)
-    root.bind_all("<KeyPress>", on_key)
+    # on the window, not bind_all: Tk's own Alt, F10 and Tab bindings would win there and swallow those keys
+    root.bind("<KeyPress>", on_key)
     root.protocol("WM_DELETE_WINDOW", close)
     root.after(100, root.focus_force)
     root.mainloop()
