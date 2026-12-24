@@ -1,36 +1,138 @@
-# STT Dictation
+<p align="center"><img src="docs/icon.png" width="96" alt=""></p>
 
-Press a hotkey, talk, press it again, and your words appear where your cursor is.
-Voice typing that runs entirely on your own PC with OpenAI's Whisper speech recognition:
-free, private (nothing leaves the computer) and fast on an NVIDIA graphics card.
+<h1 align="center">STT Dictation</h1>
 
-![How it works](STTLinux/how-it-works.png)
+<p align="center"><b>Talk instead of typing, in any program.</b><br>
+Press a key, say it, and your words appear where your cursor is.</p>
 
-## Status
+<p align="center">Free · Private: your voice never leaves your PC · Works offline · Linux and Windows</p>
 
-| Version | Folder | Status |
-|---|---|---|
-| **Linux** | [`STTLinux/`](STTLinux/) | ✅ **Well tested and working nicely.** Very fast and snappy: about half a second from pressing the key to the text appearing. |
-| **Windows** | [`STTWindows/`](STTWindows/) | 🧪 **Tested on a fresh Windows 10** (virtual machine, no graphics card): install, dictation, changing the hotkey and uninstall work. Not tested yet: NVIDIA graphics cards, Windows 11 and the real World of Warcraft. Feedback is welcome. |
+<p align="center"><img src="docs/window.png" width="500" alt="The STT Dictation window on Windows: status, hotkey, languages, silence timer and wake phrase"></p>
 
-### Windows testers: feedback wanted
+## Why you'll like it
 
-If you try the Windows version, please open an issue and include:
+- **It works everywhere you can type:** browser, Discord, documents, code editor, game chat.
+- **It's private.** Speech is recognized on your own PC with OpenAI's open Whisper model. No account,
+  no subscription, and it works without internet once it's installed.
+- **It's fast.** About half a second per sentence on an NVIDIA graphics card. No graphics card? It still
+  works, at about 3 seconds per sentence.
+- **It speaks your language.** Tick the ones you use, out of about 100, and it detects which one you're speaking.
+- **It's made for gaming too.** In World of Warcraft it opens the chat box, types your message, and can send it.
 
-- Windows version (10 or 11) and graphics card (NVIDIA or not)
-- whether `Install.bat` finished without errors
-- whether the hotkey worked, and in which apps or games
-- how long it takes from releasing the hotkey to the text appearing
-- the log file, `%LOCALAPPDATA%\STTDictation\stt.log`, if something went wrong
+## What it can do
 
-To remove the Windows version: Settings → Apps → Installed apps (Windows 10: Apps & features) → STT Dictation → Uninstall.
+| | Windows | Linux |
+|---|:---:|:---:|
+| Press a key, talk, get text | ✅ | ✅ |
+| Detects your language | ✅ | ✅ |
+| Starts by itself with the PC | ✅ | ✅ |
+| Stops by itself when you go quiet (2 seconds, adjustable) | ✅ | soon |
+| Hands-free: say "Hey dude", or your own phrase (optional) | ✅ | soon |
+| One window for all settings | ✅ | soon |
+| World of Warcraft chat | ✅ | |
 
 ## Install
 
-- **Linux:** see [`STTLinux/README.md`](STTLinux/README.md) (`./setup.sh`)
-- **Windows:** see [`STTWindows/README.md`](STTWindows/README.md) (double-click `Install.bat`)
-  - To change the hotkey afterwards: press the Windows key, type `change hotkey`, press Enter.
+### Windows 10 and 11
+
+1. [**Download the zip**](https://github.com/hellge90/STT/archive/refs/heads/main.zip) and unzip it.
+2. Open the `STTWindows` folder and double-click **Install.bat**. No admin password needed.
+   If Windows says "Windows protected your PC", click **More info** → **Run anyway**.
+3. When the STT Dictation window says **Ready**, press **F11** and talk.
+
+To change anything later, press the Windows key, type `stt` and press Enter. [More about the Windows version](STTWindows/README.md)
+
+### Linux
+
+```bash
+git clone https://github.com/hellge90/STT.git
+cd STT/STTLinux
+./setup.sh
+```
+
+When it says **Ready**, press **F11** and talk. [More about the Linux version](STTLinux/README.md)
+
+## How it works
+
+![How it works](STTLinux/how-it-works.png)
+
+## What gets installed, and from where
+
+The installer is a readable script: [`install.ps1`](STTWindows/install.ps1) on Windows,
+[`setup.sh`](STTLinux/setup.sh) on Linux. It only downloads from these places:
+
+| What | Why | From | Size |
+|---|---|---|---|
+| **Python 3.12** (Windows only, if missing) | Runs the program | winget, or [python.org](https://www.python.org/downloads/release/python-31210/) with the signature checked | about 120 MB |
+| **[faster-whisper](https://pypi.org/project/faster-whisper/)** | Turns speech into text | [PyPI](https://pypi.org), the standard Python package site | about 300 MB with everything it needs |
+| **[numpy](https://pypi.org/project/numpy/)**, **[sounddevice](https://pypi.org/project/sounddevice/)** (Windows) | Handle sound and the microphone | PyPI | included above |
+| **[msvc-runtime](https://pypi.org/project/msvc-runtime/)** (Windows only) | Microsoft's own Visual C++ files, which a fresh Windows lacks | PyPI | included above |
+| **[nvidia-cublas](https://pypi.org/project/nvidia-cublas-cu12/)**, **[nvidia-cudnn](https://pypi.org/project/nvidia-cudnn-cu12/)** (only with an NVIDIA card) | Let it run on the graphics card | PyPI | about 2 GB |
+| **A Whisper speech model** | Knows the languages | [Hugging Face](https://huggingface.co) | see below |
+
+**There are no separate language packs.** One Whisper model knows all the languages, so ticking another
+language downloads nothing. Which model you get depends on your PC:
+
+| Model | Used for | Size |
+|---|---|---|
+| [`large-v3-turbo`](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo) | PCs with an NVIDIA card, and the default on Linux | 1.6 GB |
+| [`small`](https://huggingface.co/Systran/faster-whisper-small) | Windows PCs without one | 490 MB |
+| [`base`](https://huggingface.co/Systran/faster-whisper-base) | Only to listen for the wake phrase, on PCs without an NVIDIA card | 150 MB |
+
+**Where it ends up on Windows:** the program in `%LOCALAPPDATA%\Programs\STTDictation`, the log in
+`%LOCALAPPDATA%\STTDictation`, and the speech models in `%USERPROFILE%\.cache\huggingface`. It also adds one
+Start menu entry and one startup shortcut. Uninstalling removes all of it except Python.
+
+**On Linux** the program and its Python packages stay in the folder you run it from. `setup.sh` also adds a
+systemd user service, the F11 shortcut (GNOME), and a few small system packages if they're missing, such as
+`wl-clipboard`. It asks for your password for those, and for a rule that lets it press the paste key.
+
+After the install, the program itself needs no internet.
+
+<details>
+<summary><b>Set it up by hand instead</b> (copy and paste)</summary>
+
+**Windows**, in PowerShell, with [Python 3.12](https://www.python.org/downloads/release/python-31210/) installed:
+
+```powershell
+cd STT-main\STTWindows
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install faster-whisper sounddevice numpy msvc-runtime
+# only with an NVIDIA card:
+.venv\Scripts\python -m pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
+# opens the window and starts dictation (downloads the speech model the first time)
+.venv\Scripts\pythonw settings_window.py
+```
+
+**Linux**, on Ubuntu:
+
+```bash
+sudo apt install pipewire-bin wl-clipboard python3-venv
+cd STT/STTLinux
+python3 -m venv .venv
+.venv/bin/pip install faster-whisper numpy
+# without an NVIDIA card, use the small model
+STT_MODEL=small .venv/bin/python stt_daemon.py
+```
+
+Leave that running, and set a keyboard shortcut to run `stt-toggle` in the same folder. To paste the text for
+you it needs access to `/dev/uinput`; `setup.sh` step 2 shows the rule for that. Without it, start it with
+`STT_PASTE=none` and paste with Ctrl+V.
+
+</details>
+
+## Has it been tested?
+
+| | Tested | Not tested yet |
+|---|---|---|
+| **Windows** | A fresh Windows 10 in a virtual machine, without a graphics card: install, dictation, silence timer, wake phrase, settings, start with Windows, uninstall | NVIDIA graphics cards, Windows 11, the real World of Warcraft (tried with a stand-in window) |
+| **Linux** | Used every day on Ubuntu with GNOME and an NVIDIA card | Other distributions and desktops |
+
+**Can you help fill the gaps?** [Open an issue](https://github.com/hellge90/STT/issues) and say which system
+and graphics card you have, what worked and what didn't. On Windows, attach the log: **Open log** in the
+STT Dictation window. It contains the sentences you dictated, so remove anything private first.
 
 ## License
 
-[MIT](LICENSE): free to use, change and share.
+[MIT](LICENSE): free to use, change and share. Built with
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper) and [Whisper](https://github.com/openai/whisper).

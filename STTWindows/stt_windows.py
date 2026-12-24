@@ -1,8 +1,8 @@
-"""STT Dictation for Windows: press a hotkey, talk, press it again, and the text is pasted
-into the focused window. In World of Warcraft it opens the chat box first, pastes, and can
+"""STT Dictation for Windows: press a hotkey and talk. When you stop talking (or press it again) the
+text is pasted into the focused window. In World of Warcraft it opens the chat box first, pastes, and can
 send the message. Runs Whisper locally (free, offline). Settings: settings.ini next to this file.
 """
-import configparser, ctypes, os, queue, sys, threading, time, traceback
+import configparser, ctypes, difflib, os, queue, re, sys, threading, time, traceback
 from ctypes import wintypes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,9 +19,18 @@ def log(*a):
     LOG.write(time.strftime("%Y-%m-%d %H:%M:%S ") + " ".join(str(x) for x in a) + "\n")
 
 
+def set_state(s):
+    """Tell the STT Dictation window (settings_window.py) how it is going."""
+    try:
+        with open(os.path.join(DATA, "stt.state"), "w", encoding="utf-8") as f:
+            f.write(s)
+    except OSError:
+        pass
+
+
 # ---------- settings ----------
 cfg = configparser.ConfigParser()
-cfg.read(os.path.join(HERE, "settings.ini"), encoding="utf-8")
+cfg.read(os.path.join(HERE, "settings.ini"), encoding="utf-8-sig")
 get = lambda sec, key, default: cfg.get(sec, key, fallback=default).strip()
 getb = lambda sec, key, default: cfg.getboolean(sec, key, fallback=default)
 
@@ -31,10 +40,16 @@ LANG = get("general", "language", "auto")
 LANGS = [l.strip() for l in get("general", "languages", "en,no").split(",") if l.strip()]
 DEVICE = get("general", "device", "auto")
 MAX_SEC = float(get("general", "max_seconds", "120"))
+try:  # seconds of silence that end the recording; 0 = only the hotkey does
+    SILENCE = max(0.0, float(get("general", "stop_after_silence", "2").replace(",", ".")))
+except ValueError:
+    SILENCE = 2.0
+WAKE = get("wake", "phrase", "Hey dude") if getb("wake", "enabled", False) else ""  # "" = off
 BEEPS = getb("general", "beeps", True)
 WOW_OPEN_CHAT = getb("wow", "open_chat", True)
 WOW_SEND = getb("wow", "send", False)
 RATE = 16000
+NO_SPEECH_SEC = 10  # with stop_after_silence: give up when nobody says anything for this long
 
 user32, kernel32 = ctypes.WinDLL("user32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
 
@@ -45,6 +60,7 @@ if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
     sys.exit(0)
 with open(os.path.join(DATA, "stt.pid"), "w") as f:
     f.write(str(os.getpid()))
+set_state("loading")
 
 # ---------- Visual C++ runtime from the msvc-runtime pip package (a fresh Windows doesn't have it) ----------
 _vc = os.path.join(sys.prefix, "Scripts")
@@ -266,52 +282,214 @@ def load_model():
     return WhisperModel(name, device="cpu", compute_type="int8"), name, "CPU"
 
 
+# ---------- wake phrase ----------
+def after_wake(text):
+    """If text starts with the wake phrase (or something that sounds nearly like it), return what
+    comes after it, which can be "". Otherwise None."""
+    norm = lambda s: re.sub(r"[\W_]+", "", s.lower())
+    phrase, words = norm(WAKE), list(re.finditer(r"\S+", text))
+    best, end, n = 0.0, 0, len(WAKE.split())
+    for k in range(max(1, n - 1), min(len(words), n + 1) + 1):
+        score = difflib.SequenceMatcher(None, phrase, norm(text[:words[k - 1].end()])).ratio()
+        if score > best:
+            best, end = score, words[k - 1].end()
+    if not phrase or best < 0.8:
+        return None
+    rest = text[end:].lstrip(" ,.!?:;-")
+    return rest[:1].upper() + rest[1:]
+
+
 def main():
     import numpy as np
     import sounddevice as sd
+    from faster_whisper.vad import VadOptions, get_speech_timestamps
 
+    # the last two are our own messages (WM_APP + n)
+    WM_HOTKEY, WM_TIMER, WM_SILENCE, WM_WAKE = 0x0312, 0x0113, 0x8001, 0x8002
     mods, vk = parse_hotkey(HOTKEY)
     t = time.time()
     model, name, where = load_model()
-    log(f"model {name} on {where} ready in {time.time() - t:.1f}s, hotkey {HOTKEY}")
+    wake_model = model
+    if WAKE and where == "CPU" and name not in ("tiny", "base"):
+        from faster_whisper import WhisperModel  # a small, quick model, so listening all the time stays light
+        wake_model = WhisperModel("base", device="cpu", compute_type="int8", cpu_threads=2)
+    log(f"model {name} on {where} ready in {time.time() - t:.1f}s, hotkey {HOTKEY}" + (f", wake phrase {WAKE!r}" if WAKE else ""))
 
-    chunks, state = [], {"stream": None, "started": 0.0}
+    # chunks: the recording. heard: what the microphone picks up between recordings (only with a wake
+    # phrase, a few seconds at most, never saved). heard_at: position of heard[0], counted in samples.
+    lock, chunks, heard, heard_at = threading.Lock(), [], [], [0]
+    state = {"rec": False, "stream": None, "started": 0.0, "session": 0, "strip": False, "wake": None, "alive": 0.0}
     jobs = queue.Queue()
+    main_thread = kernel32.GetCurrentThreadId()
+    vad = VadOptions(min_speech_duration_ms=150, min_silence_duration_ms=100, speech_pad_ms=0)
 
     def on_audio(indata, frames, t_, status):
-        chunks.append(indata[:, 0].copy())
+        c = indata[:, 0].copy()
+        with lock:
+            state["alive"] = time.time()
+            if state["rec"]:
+                chunks.append(c)
+            elif WAKE:
+                heard.append(c)
 
-    def start():
-        chunks.clear()
+    def open_stream():
         s = sd.InputStream(samplerate=RATE, channels=1, dtype="float32", callback=on_audio, blocksize=0)
         s.start()
-        state["stream"], state["started"] = s, time.time()
+        state["stream"] = s
+
+    def close_stream():
+        s, state["stream"] = state["stream"], None
+        if s:
+            s.stop(); s.close()
+
+    def start(wake=None):
+        """wake: None for the hotkey, or (position to record from, whether the phrase must be cut from the text)"""
+        with lock:
+            chunks.clear()
+            if wake:
+                skip = max(0, wake[0] - heard_at[0])
+                chunks.append(np.concatenate(heard)[skip:] if heard else np.zeros(0, np.float32))
+            heard_at[0] += sum(map(len, heard))
+            heard.clear()
+            state["strip"] = bool(wake and wake[1])
+            state["session"] += 1
+            state["rec"] = True
+            state["started"] = time.time()
+        try:
+            if not state["stream"]:
+                open_stream()
+        except Exception:
+            state["rec"] = False
+            raise
+        set_state("ready")
         beep((660, 60), (990, 60))
-        log("recording")
+        log("recording" + (" (wake phrase)" if wake else ""))
+        if SILENCE or wake:
+            threading.Thread(target=watch_silence, args=(state["session"], SILENCE or 2.0), daemon=True).start()
 
     def stop():
-        s, state["stream"] = state["stream"], None
         time.sleep(0.12)  # catch the tail of the last word
-        s.stop(); s.close()
+        with lock:
+            state["rec"] = False
+            audio = np.concatenate(chunks) if chunks else np.zeros(0, np.float32)
+        if not WAKE:
+            close_stream()
         beep((990, 60), (660, 60))
-        audio = np.concatenate(chunks) if chunks else np.zeros(0, np.float32)
-        jobs.put(audio)
+        jobs.put((audio, state["strip"]))
+
+    def watch_silence(session, silence):
+        """End the recording once this many seconds have passed since the last speech. Uses the speech
+        detector that comes with faster-whisper, so background noise doesn't count as talking."""
+        try:
+            last = None  # where the last speech ended, in samples
+            while True:
+                time.sleep(0.2)
+                with lock:
+                    if state["session"] != session or not state["rec"]:
+                        return
+                    total, tail, n = sum(map(len, chunks)), [], 0
+                    for c in reversed(chunks):
+                        tail.append(c); n += len(c)
+                        if n >= (silence + 1.5) * RATE:
+                            break
+                if n < RATE * 0.3:
+                    continue
+                speech = get_speech_timestamps(np.concatenate(tail[::-1]), vad)
+                if speech:
+                    last = max(last or 0, total - n + speech[-1]["end"])
+                quiet, limit = (total - last, silence) if last is not None else (total, max(NO_SPEECH_SEC, silence))
+                if quiet >= limit * RATE:
+                    user32.PostThreadMessageW(main_thread, WM_SILENCE, session, 0)
+                    return
+        except Exception:  # the hotkey still ends the recording
+            log(traceback.format_exc())
+
+    def is_wake(audio):
+        """What was said after the wake phrase, or None if the audio doesn't start with it."""
+        for lang in ([LANG] if LANG != "auto" else LANGS[:2] or ["en"]):
+            segs, _ = wake_model.transcribe(audio, beam_size=1, language=lang, condition_on_previous_text=False,
+                                            without_timestamps=True, max_new_tokens=24)
+            rest = after_wake(" ".join(s.text.strip() for s in segs))
+            if rest is not None:
+                return rest
+        return None
+
+    def listen_for_wake():
+        """Wait for someone to start talking, and check only the first words of each sentence."""
+        begin, checked = None, False  # where the current sentence began; already found to be something else
+        while True:
+            time.sleep(0.2)
+            try:
+                if state["rec"]:
+                    begin = None
+                    continue
+                if not state["stream"] or time.time() - state["alive"] > 3:  # no microphone, or it was unplugged
+                    try:
+                        close_stream()
+                    except Exception:
+                        state["stream"] = None
+                    sd._terminate(); sd._initialize()  # look for microphones again
+                    try:
+                        state["alive"] = time.time() + 2
+                        open_stream()
+                        set_state("ready")
+                    except Exception as e:
+                        log("no microphone:", e); set_state("nomic"); time.sleep(5)
+                    begin = None
+                    continue
+                with lock:
+                    audio, at = (np.concatenate(heard) if heard else np.zeros(0, np.float32)), heard_at[0]
+                if len(audio) < RATE * 0.5:
+                    continue
+                end = at + len(audio)
+                speech = get_speech_timestamps(audio[-int(3 * RATE):], vad)
+                off = max(0, len(audio) - int(3 * RATE))
+                quiet = len(audio) - off - speech[-1]["end"] if speech else len(audio)
+                if begin is None and speech and quiet < 0.4 * RATE:
+                    begin, checked = max(at, at + off + speech[-1]["start"] - int(0.3 * RATE)), False
+                    for s in speech[::-1]:  # words with only a short pause between them belong together
+                        if at + off + s["end"] > begin - 0.1 * RATE:
+                            begin = max(at, min(begin, at + off + s["start"] - int(0.3 * RATE)))
+                if begin is None or checked:
+                    if quiet >= 0.4 * RATE:
+                        begin = None
+                    with lock:  # forget what isn't needed
+                        while heard and end - heard_at[0] - len(heard[0]) > 2 * RATE and not state["rec"]:
+                            heard_at[0] += len(heard.pop(0))
+                    continue
+                if quiet < 0.4 * RATE and end - begin < 2.5 * RATE:
+                    continue  # still saying the first words
+                rest = is_wake(audio[begin - at:][:int(3 * RATE)])
+                if rest is None:
+                    checked = True
+                elif not state["rec"]:
+                    # only the phrase so far: record from where it ended. More already: keep all, cut it from the text
+                    state["wake"] = (begin, True) if rest else (end - quiet, False)
+                    user32.PostThreadMessageW(main_thread, WM_WAKE, 0, 0)
+                    time.sleep(0.5)
+                    begin = None
+            except Exception:
+                log(traceback.format_exc()); begin = None; time.sleep(2)
 
     def worker():
         while True:
-            audio = jobs.get()
+            audio, strip = jobs.get()
             try:
                 if len(audio) < RATE * 0.3:
                     log("too short"); continue
                 t0 = time.time()
                 lang = None if LANG == "auto" else LANG
                 if lang is None and LANGS:
-                    _, _, probs = model.detect_language(audio)
+                    # the wake phrase may be in another language than the message: skip it here
+                    _, _, probs = model.detect_language(audio[RATE:] if strip and len(audio) > 2 * RATE else audio)
                     probs = dict(probs)
                     lang = max(LANGS, key=lambda l: probs.get(l, 0.0))
                 segs, info = model.transcribe(audio, beam_size=1, vad_filter=True, language=lang,
                                               condition_on_previous_text=False)
                 text = " ".join(s.text.strip() for s in segs if s.no_speech_prob < 0.6).strip()
+                if strip:
+                    rest = after_wake(text)
+                    text = text if rest is None else rest
                 log(f"{len(audio)/RATE:.1f}s audio -> {time.time()-t0:.2f}s [{info.language}] {text!r}")
                 if any(c.isalnum() for c in text):
                     wow = paste(text)
@@ -323,23 +501,32 @@ def main():
     threading.Thread(target=worker, daemon=True).start()
 
     if not user32.RegisterHotKey(None, 1, mods, vk):
-        log(f"could not register hotkey {HOTKEY}: another program uses it. Change it in settings.ini.")
+        log(f"could not register hotkey {HOTKEY}: another program uses it. Open STT Dictation in the Start menu to pick another.")
+        set_state("hotkey")
         winsound.Beep(300, 400)
         return
     beep((880, 80), (880, 80))  # ready
     log("ready")
+    set_state("ready")
+    if WAKE:
+        threading.Thread(target=listen_for_wake, daemon=True).start()
 
-    WM_HOTKEY, WM_TIMER = 0x0312, 0x0113
     user32.SetTimer(None, 0, 1000, None)  # wake up every second for the length limit
     msg = wintypes.MSG()
     while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
-        if msg.message == WM_HOTKEY:
-            try:
-                stop() if state["stream"] else start()
-            except Exception:
-                log(traceback.format_exc()); state["stream"] = None; winsound.Beep(300, 300)
-        elif msg.message == WM_TIMER and state["stream"] and time.time() - state["started"] > MAX_SEC:
-            log("max length reached"); stop()
+        try:
+            if msg.message == WM_HOTKEY:
+                stop() if state["rec"] else start()
+            elif msg.message == WM_WAKE and state["wake"]:
+                wake, state["wake"] = state["wake"], None
+                if not state["rec"]:
+                    start(wake)
+            elif msg.message == WM_SILENCE and state["rec"] and msg.wParam == state["session"]:
+                log("silence: stopped by itself"); stop()
+            elif msg.message == WM_TIMER and state["rec"] and time.time() - state["started"] > MAX_SEC:
+                log("max length reached"); stop()
+        except Exception:
+            log(traceback.format_exc()); state["rec"] = False; set_state("nomic"); winsound.Beep(300, 300)
 
 
 if __name__ == "__main__":
@@ -347,4 +534,5 @@ if __name__ == "__main__":
         main()
     except Exception:
         log(traceback.format_exc())
+        set_state("error")
         raise

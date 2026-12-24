@@ -1,6 +1,8 @@
 ﻿# STT Dictation installer for Windows 10/11. Started by Install.bat; no admin rights needed.
 $ErrorActionPreference = "Stop"
-$Dir  = $PSScriptRoot
+$Src  = $PSScriptRoot                                             # the unzipped download
+$Dir  = Join-Path $env:LOCALAPPDATA "Programs\STTDictation"        # where it is installed
+$Data = Join-Path $env:LOCALAPPDATA "STTDictation"                 # log and state
 $Venv = Join-Path $Dir ".venv"
 $PyW  = Join-Path $Venv "Scripts\pythonw.exe"
 $Py   = Join-Path $Venv "Scripts\python.exe"
@@ -53,6 +55,24 @@ if (-not $Base) {
 if (-not $Base) { Fail "Python did not install. Install Python 3.12 (64-bit) from https://www.python.org/downloads/release/python-31210/ and run Install.bat again." }
 Write-Host "Using $Base"
 
+# Copy the program to its own folder, so the download can be deleted afterwards ---
+function Stop-Stt {
+    # only pythonw: the number in the file could belong to another program by now
+    $f = Join-Path $Data "stt.pid"
+    if (Test-Path $f) { Get-Process -Id ([int](Get-Content $f)) -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "python*" } | Stop-Process -Force -ErrorAction SilentlyContinue }
+    Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "STT Dictation" } | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep 1
+}
+Stop-Stt
+New-Item -ItemType Directory -Path $Dir -Force | Out-Null
+if ($Src -ne $Dir) {
+    foreach ($f in "stt_windows.py", "settings_window.py", "stt.ico", "Uninstall.bat", "README.md", "how-it-works.png") {
+        Copy-Item (Join-Path $Src $f) $Dir -Force
+        Unblock-File (Join-Path $Dir $f)
+    }
+    if (-not (Test-Path (Join-Path $Dir "settings.ini"))) { Copy-Item (Join-Path $Src "settings.ini") $Dir }  # keep your settings when updating
+}
+
 # 2. Packages ------------------------------------------------------------------
 Say "2/5 Speech recognition packages (a few minutes the first time)"
 if (-not (Test-Path $Py)) { & $Base -m venv $Venv }
@@ -84,29 +104,19 @@ if ($LASTEXITCODE -ne 0) { Fail "Model download failed. Check the internet conne
 # 4. Shortcuts: start with Windows + Start menu --------------------------------
 Say "4/5 Start with Windows, Start menu and Settings -> Apps"
 $Shell = New-Object -ComObject WScript.Shell
-$Targets = @(
-    (Join-Path ([Environment]::GetFolderPath("Startup")) "STT Dictation.lnk"),
-    (Join-Path ([Environment]::GetFolderPath("Programs")) "STT Dictation.lnk")
-)
-foreach ($t in $Targets) {
-    $s = $Shell.CreateShortcut($t)
+$Programs = [Environment]::GetFolderPath("Programs")
+Remove-Item (Join-Path $Programs "STT Dictation - *.lnk") -Force -ErrorAction SilentlyContinue  # from older versions
+function New-Link($path, $script, $text) {
+    $s = $Shell.CreateShortcut($path)
     $s.TargetPath = $PyW
-    $s.Arguments = "`"$(Join-Path $Dir 'stt_windows.py')`""
+    $s.Arguments = "`"$(Join-Path $Dir $script)`""
     $s.WorkingDirectory = $Dir
-    $s.Description = "Press the hotkey, talk, press again: text is pasted"
+    $s.IconLocation = Join-Path $Dir "stt.ico"
+    $s.Description = $text
     $s.Save()
 }
-$s = $Shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Programs")) "STT Dictation - Change hotkey.lnk"))
-$s.TargetPath = $PyW
-$s.Arguments = "`"$(Join-Path $Dir 'change_hotkey.py')`""
-$s.WorkingDirectory = $Dir
-$s.Description = "Pick a new hotkey for STT Dictation"
-$s.Save()
-$s = $Shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Programs")) "STT Dictation - Uninstall.lnk"))
-$s.TargetPath = Join-Path $Dir "Uninstall.bat"
-$s.WorkingDirectory = $env:TEMP
-$s.Description = "Remove STT Dictation from this PC"
-$s.Save()
+New-Link (Join-Path ([Environment]::GetFolderPath("Startup")) "STT Dictation.lnk") "stt_windows.py" "Voice typing in the background"
+New-Link (Join-Path $Programs "STT Dictation.lnk") "settings_window.py" "Voice typing: status, hotkey and settings"
 
 # Entry in Settings -> Apps -> Installed apps (per user, so no admin rights needed)
 function Get-Bytes($path) {
@@ -118,7 +128,8 @@ $Key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\STTDictation"
 New-Item -Path $Key -Force | Out-Null
 $Values = @{
     DisplayName     = "STT Dictation"
-    DisplayVersion  = "1.0"
+    DisplayVersion  = "1.1"
+    DisplayIcon     = (Join-Path $Dir "stt.ico")
     Publisher       = "STT Dictation"
     Comments        = "Press a hotkey, talk, press it again: your words are typed"
     InstallLocation = $Dir
@@ -132,13 +143,10 @@ New-ItemProperty -Path $Key -Name NoRepair -Value 1 -PropertyType DWord -Force |
 
 # 5. Start it now ------------------------------------------------------------------
 Say "5/5 Starting STT Dictation"
-$pidFile = Join-Path $env:LOCALAPPDATA "STTDictation\stt.pid"
-if (Test-Path $pidFile) { Stop-Process -Id (Get-Content $pidFile) -Force -ErrorAction SilentlyContinue; Start-Sleep 1 }
-Start-Process -FilePath $PyW -ArgumentList "`"$(Join-Path $Dir 'stt_windows.py')`"" -WorkingDirectory $Dir
-$hot = (Get-Content (Join-Path $Dir "settings.ini") | Where-Object { $_ -match '^\s*hotkey\s*=' } | Select-Object -First 1)
-$hot = if ($hot) { ($hot -split '=', 2)[1].Trim() } else { "F11" }
-Write-Host "`nDone! Wait for the double beep (a few seconds), then press $hot, talk, and press $hot again." -ForegroundColor Green
-Write-Host "To pick another key: Start menu -> STT Dictation - Change hotkey (or Change hotkey.bat)."
-Write-Host "It starts by itself with Windows from now on. Log: $env:LOCALAPPDATA\STTDictation\stt.log"
-Write-Host "To remove it: Settings -> Apps -> Installed apps -> STT Dictation -> Uninstall."
-Read-Host "`nPress Enter to close"
+Start-Process -FilePath $PyW -ArgumentList "`"$(Join-Path $Dir 'settings_window.py')`"" -WorkingDirectory $Dir
+Write-Host "`nDone! The STT Dictation window opens now: when it says Ready, press the hotkey and talk." -ForegroundColor Green
+Write-Host "Everything is in that window: hotkey, language, silence timer, uninstall."
+Write-Host "To open it later: press the Windows key and type  stt"
+Write-Host "It starts by itself with Windows. You can delete the folder you unzipped."
+Write-Host "`nThis window closes by itself in 15 seconds."
+Start-Sleep 15
