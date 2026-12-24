@@ -11,7 +11,7 @@ free, private (nothing leaves the computer) and fast on an NVIDIA graphics card.
 | Version | Folder | Status |
 |---|---|---|
 | **Linux** | [`STTLinux/`](STTLinux/) | ✅ **Well tested and working nicely.** Very fast and snappy: about half a second from pressing the key to the text appearing. |
-| **Windows** | [`STTWindows/`](STTWindows/) | 🧪 **Needs testing.** It works, but it hasn't been tested much on real Windows PCs yet. Test feedback is needed to improve it. |
+| **Windows** | [`STTWindows/`](STTWindows/) | 🧪 **Tested on a fresh Windows 10** (virtual machine, no graphics card): install, dictation, changing the hotkey and uninstall work. Not tested yet: NVIDIA graphics cards, Windows 11 and the real World of Warcraft. Feedback is welcome. |
 
 ### Windows testers: feedback wanted
 
@@ -23,9 +23,10 @@ If you try the Windows version, please open an issue and include:
 - how long it takes from releasing the hotkey to the text appearing
 - the log file, `%LOCALAPPDATA%\STTDictation\stt.log`, if something went wrong
 
-To remove the Windows version: Settings → Apps → Installed apps → STT Dictation → Uninstall.
+To remove the Windows version: Settings → Apps → Installed apps (Windows 10: Apps & features) → STT Dictation → Uninstall.
 
 ## Install
 
 - **Linux:** see [`STTLinux/README.md`](STTLinux/README.md) (`./setup.sh`)
 - **Windows:** see [`STTWindows/README.md`](STTWindows/README.md) (double-click `Install.bat`)
+  - To change the hotkey afterwards: press the Windows key, type `change hotkey`, press Enter.
