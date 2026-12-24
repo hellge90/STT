@@ -30,3 +30,7 @@ To remove the Windows version: Settings → Apps → Installed apps (Windows 10:
 - **Linux:** see [`STTLinux/README.md`](STTLinux/README.md) (`./setup.sh`)
 - **Windows:** see [`STTWindows/README.md`](STTWindows/README.md) (double-click `Install.bat`)
   - To change the hotkey afterwards: press the Windows key, type `change hotkey`, press Enter.
+
+## License
+
+[MIT](LICENSE): free to use, change and share.
