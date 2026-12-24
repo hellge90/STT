@@ -7,7 +7,7 @@
 
 ![How it works](how-it-works.png)
 
-Press **F11**, say something, press **F11** again: your words are typed for you.
+Press **F11** and talk. When you stop talking, your words are typed for you.
 In World of Warcraft it opens the chat box and puts the text in it by itself.
 
 It is free and runs entirely on your own PC (OpenAI's Whisper speech recognition).
@@ -15,14 +15,15 @@ Nothing is sent to the internet, and there is no account or subscription.
 
 ## Install (once)
 
-1. Unzip this folder somewhere it can stay, for example `Documents\STTDictation`.
-   Don't run it from inside the zip file.
+1. Unzip the download. Don't run it from inside the zip file.
 2. Double-click **Install.bat**.
    - If Windows says "Windows protected your PC", click **More info** → **Run anyway**.
    - It installs Python if needed (with winget, or from python.org if winget is missing), downloads the speech model (up to 1.6 GB) and takes a
      few minutes. No admin password is needed.
-3. When you hear a **double beep**, it is ready. From now on it starts by itself with Windows.
-   After you log in it can take up to a minute before the double beep; the hotkey does nothing until then.
+3. The **STT Dictation** window opens. When it says **Ready**, press F11 and talk.
+
+It starts by itself with Windows from now on. After you log in it can take up to a minute before the
+double beep; the hotkey does nothing until then. You can delete the folder you unzipped.
 
 Best with an NVIDIA graphics card (about half a second per sentence). Without one it still
 works, just slower, using a smaller model.
@@ -33,82 +34,78 @@ works, just slower, using a smaller model.
 |---|---|---|
 | Press **F11** | rising beep | It listens |
 | Talk | | |
-| Press **F11** again | falling beep | Text appears where you are typing |
+| Go quiet for 2 seconds, or press **F11** again | falling beep | Text appears where you are typing |
 
 **In World of Warcraft:** just press F11 while playing. *Don't* open the chat box yourself:
 it presses Enter for you, pastes the text, and leaves it in the chat box so you can check it.
 Press Enter to send. A chat message holds at most 255 characters, so keep it short.
 
-Want it to send right away? Open `settings.ini`, set `send = yes`, then run **Restart.bat**.
-With `send = yes`, long dictation is split into several messages.
+Want it to send right away? Turn on **Send the message right away** in the STT Dictation window.
+Long dictation is then split into several messages.
 
-Want it to paste into an open whisper or guild chat line? Open that chat line yourself first,
-set `open_chat = no` in `settings.ini`, and restart.
+Want it to paste into an open whisper or guild chat line? Open that chat line yourself first, and
+turn off **Open the chat box for me**.
 
 Everywhere else (Discord, browser, Notepad) it simply pastes where the cursor is.
 Your clipboard is put back the way it was afterwards.
 
-## Find it in the Start menu
+## The STT Dictation window
 
-STT Dictation has no window of its own: it runs in the background and listens for the hotkey.
-Press the **Windows key**, type **`stt`**, and you get:
+Press the **Windows key**, type **`stt`** and open **STT Dictation**. Everything is in that one window:
 
-| Start menu entry | What it does |
-|---|---|
-| **STT Dictation** | Starts it (only needed if you stopped it) |
-| **STT Dictation - Change hotkey** | Opens the window where you pick another key |
+- **Status:** whether it is ready, starting, or needs something from you, and a **Start/Stop** button
+- **Hotkey:** click **Change...**, press the key or combination you want (like F9 or Ctrl+Alt+Space)
+- **Languages:** tick the ones you speak (about 100 to pick from). With several ticked it detects which
+  one you use each time. English + Norwegian by default
+- **Stop by itself when I have been quiet for ... seconds:** 2 by default. Set it higher if you like
+  to think in the middle of a sentence, or turn it off to always end with the hotkey
+- **Also start when I say ...:** hands-free, off by default. See below
+- **Sounds** and **World of Warcraft** options
+- **Open log** and **Uninstall...**
 
-Typing **`change hotkey`** finds the hotkey window too. Windows leaves **STT Dictation - Uninstall**
-out of the search; it is in the Start menu's list of all apps, under S.
+Click **Save** after a change. You can close the window; dictation keeps running in the background.
 
-## Change the hotkey
+### Hands-free: "Hey dude"
 
-F11 is the default. To use another key, open the Start menu, run
-**STT Dictation - Change hotkey** (or double-click **Change hotkey.bat**), press the key or
-combination you want (like F9 or Ctrl+Alt+Space), and click **Save**. It switches over right away.
+Turn on **Also start when I say**, and pick your own phrase if you like. Then say "Hey dude", talk, and
+go quiet: the text is typed without the "Hey dude" part. You don't have to wait for the beep.
 
-## Settings (`settings.ini`)
-
-Open with Notepad, change, save, then double-click **Restart.bat**.
-
-- `hotkey`: e.g. `F9`, `ctrl+alt+space`, `num0` (easier: use Change hotkey). The chosen key no
-  longer reaches other programs while this runs.
-- `language`: `auto` picks between the languages in `languages` (English and Norwegian by default).
-  Set e.g. `language = en` to always use English.
-- `beeps = no` turns the sounds off.
+- The microphone listens all the time while this is on. The sound is checked on your own PC, kept
+  for a few seconds in memory at most, and never saved or sent anywhere.
+- It uses some processor time whenever someone talks. On a PC without an NVIDIA card it also
+  downloads one more small speech model (about 150 MB) the first time.
+- It can start by accident if something on your speakers sounds like the phrase. Two or more clear
+  words work best. With **Send the message right away** on, that could post something in chat.
 
 ## Uninstall
 
-Open **Settings → Apps → Installed apps** (Windows 10: **Apps & features**), find **STT Dictation**, click **⋯ → Uninstall**.
-You can also use **STT Dictation - Uninstall** in the Start menu, or double-click **Uninstall.bat**.
+Click **Uninstall...** in the STT Dictation window, or use **Settings → Apps → Installed apps**
+(Windows 10: **Apps & features**).
 
-It stops the program and removes the shortcuts, the speech model, the Python environment, the
-log and the program's files. The folder goes too, unless you put other files of your own in it.
-Python 3.12 stays installed in case something else uses it; remove it in Settings → Apps if not.
+It removes the program, its settings, the shortcuts, the speech models and the log. Python 3.12 stays
+installed in case something else uses it; remove it in Settings → Apps if not.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `Install.bat` | Installs everything and starts it |
-| `Change hotkey.bat` | Pick a new hotkey by pressing it |
-| `Restart.bat` | Restart after changing settings |
-| `Stop.bat` | Stop until next Windows start |
-| `Uninstall.bat` | Removes it completely (same as Settings → Apps → Uninstall) |
-| `stt_windows.py` | The program |
-| `change_hotkey.py` | The Change hotkey window |
-| `settings.ini` | Your settings |
+| `Install.bat` | Installs everything and starts it. Run a newer one to update; your settings are kept |
+| `Uninstall.bat` | Removes it completely |
+| `stt_windows.py` | The program that runs in the background |
+| `settings_window.py` | The STT Dictation window |
+| `settings.ini` | The settings (installed in `%LOCALAPPDATA%\Programs\STTDictation`) |
 
 ## Problems?
 
 - **The installer shows a red error:** it says which step failed. Fix that and run `Install.bat`
   again; it continues with what is already installed.
-- **Low single beep / nothing happens:** another program uses that key. Use Change hotkey to pick another.
+- **Low single beep / nothing happens:** another program uses that key. Pick another in the STT Dictation window.
 - **Beeps, but no text:** check the microphone in Windows Settings → System → Sound → Input.
-- **Look at the log:** press Win+R, type `%LOCALAPPDATA%\STTDictation`, open `stt.log`. It shows
-  each sentence it heard and how long it took.
-- **WoW chat opens but stays empty:** set `send = no` and `open_chat = yes`, and don't have chat open
+- **It stops while I'm still thinking:** raise the seconds of silence in the STT Dictation window.
+- **Look at the log:** click **Open log** in the STT Dictation window. It shows each sentence it heard
+  and how long it took.
+- **WoW chat opens but stays empty:** turn on **Open the chat box for me**, and don't have chat open
   before you press F11.
 
-Is this allowed in WoW? It only types chat text for you, one message per key press, much like
+Is this allowed in WoW? It only types chat text for you, one message each time you dictate, much like
 Windows' own voice typing (Win+H). It does not play the game for you.
