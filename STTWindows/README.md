@@ -47,6 +47,19 @@ set `open_chat = no` in `settings.ini`, and restart.
 Everywhere else (Discord, browser, Notepad) it simply pastes where the cursor is.
 Your clipboard is put back the way it was afterwards.
 
+## Find it in the Start menu
+
+STT Dictation has no window of its own: it runs in the background and listens for the hotkey.
+Press the **Windows key**, type **`stt`**, and you get:
+
+| Start menu entry | What it does |
+|---|---|
+| **STT Dictation** | Starts it (only needed if you stopped it) |
+| **STT Dictation - Change hotkey** | Opens the window where you pick another key |
+
+Typing **`change hotkey`** finds the hotkey window too. Windows leaves **STT Dictation - Uninstall**
+out of the search; it is in the Start menu's list of all apps, under S.
+
 ## Change the hotkey
 
 F11 is the default. To use another key, open the Start menu, run
