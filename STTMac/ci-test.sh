@@ -63,10 +63,12 @@ W=$(osascript -e 'tell application "System Events" to tell process "STT Dictatio
 click() { osascript -e "tell application \"System Events\" to click at {$((${W%,*}+$1)), $((${W#*,}+$2))}" >/dev/null 2>&1 || true; }
 brew install --quiet cliclick >/dev/null 2>&1; click() { cliclick "c:$((${W%,*}+$1)),$((${W#*,}+$2))"; }
 click 575 167; sleep 1; shot 6-press-a-key
-cliclick w:200 kd:ctrl,alt w:200; osascript -e 'tell application "System Events" to key code 40'; cliclick ku:ctrl,alt; sleep 1; shot 7-hotkey-changed
-grep -q '^hotkey = ctrl+alt+k' "$INI"; result "hotkey changed in the window" $?
+osascript -e 'tell application "System Events" to key code 40 using {control down, option down}'; sleep 1; shot 7-hotkey-changed
+grep '^hotkey' "$INI"; grep -q '^hotkey = ctrl+alt+k' "$INI"; result "hotkey changed in the window" $?
+click 575 167; sleep 1; cliclick kd:ctrl,alt w:100 kp:f6 w:100 ku:ctrl,alt; sleep 1
+grep '^hotkey' "$INI"; grep -q '^hotkey = ctrl+alt+f6' "$INI"; result "hotkey changed again, with a function key" $?
 click 575 251; sleep 1; shot 8-languages
-cliclick "c:$((${W%,*}+495)),$((${W#*,}+500))"; sleep 1
+cliclick "c:$((${W%,*}+269)),$((${W#*,}+503))"; sleep 1
 echo "== uninstall"
 cp "$LOG" "$INI" "$OUT/"
 click 71 569; sleep 2; shot 9-uninstall-question
