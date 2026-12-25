@@ -212,10 +212,23 @@ def ask_to_paste():
     CF.CFRelease(d)
 
 
+objc.objc_getClass.restype = objc.sel_registerName.restype = c_void_p
+objc.objc_getClass.argtypes = objc.sel_registerName.argtypes = [c_char_p]
+ctypes.CDLL("/System/Library/Frameworks/AVFoundation.framework/AVFoundation")
+CF.CFStringCreateWithCString.restype = c_void_p
+CF.CFStringCreateWithCString.argtypes = [c_void_p, c_char_p, c_uint32]
+AUDIO = CF.CFStringCreateWithCString(None, b"soun", 0x08000100)  # AVMediaTypeAudio
+
+
+def mic_denied():
+    """True if the microphone was refused in System Settings. macOS then sends pure silence, without an error."""
+    status = ctypes.CFUNCTYPE(c_long, c_void_p, c_void_p, c_void_p)(("objc_msgSend", objc))
+    return status(objc.objc_getClass(b"AVCaptureDevice"), objc.sel_registerName(b"authorizationStatusForMediaType:"),
+                  AUDIO) in (1, 2)  # restricted, denied
+
+
 def show_in_dock(show):
     """With the window closed, the app works in the background without a Dock icon."""
-    objc.objc_getClass.restype = objc.sel_registerName.restype = c_void_p
-    objc.objc_getClass.argtypes = objc.sel_registerName.argtypes = [c_char_p]
     send = ctypes.CFUNCTYPE(c_void_p, c_void_p, c_void_p)(("objc_msgSend", objc))
     policy = ctypes.CFUNCTYPE(c_bool, c_void_p, c_void_p, c_long)(("objc_msgSend", objc))
     app = send(objc.objc_getClass(b"NSApplication"), objc.sel_registerName(b"sharedApplication"))
@@ -418,8 +431,7 @@ class Engine:
     def on_audio(self, indata, frames, t, status):
         c = indata[:, 0].copy()
         with self.lock:
-            if c.any():  # without permission macOS sends pure silence
-                self.alive = time.time()
+            self.alive = time.time()
             if self.rec:
                 self.chunks.append(c)
             elif self.cfg.wake_on:
@@ -521,7 +533,7 @@ class Engine:
                 except Exception as e:
                     log("no microphone:", e); self.state = "nomic"; time.sleep(5)
                     continue
-                if (time.time() - self.alive > 5) != silent:
+                if (time.time() - self.alive > 5 or mic_denied()) != silent:
                     silent = not silent
                     self.state = "nomic" if silent else "ready"
                     log("no sound from the microphone" if silent else "the microphone works again")
@@ -837,7 +849,9 @@ class Window:
             self.end_capture()
             return "break"
         name = KEYCODES.get((e.keycode >> 24) & 0xFF)  # Tk on Mac puts the key's position in the top byte
-        if not name or e.keysym.endswith(("_L", "_R")):
+        log(f"key pressed: {name} ({e.keysym!r}, {e.keycode:#x}, {e.state:#x})")
+        # only Control, Option, Shift or Command so far: wait for the key itself
+        if not name or e.keysym.endswith(("_L", "_R")) or e.keysym in ("", "??", "NoSymbol") or not e.keycode & 0x3FFFFF:
             return "break"
         mods = [m for m, bit in (("ctrl", 4), ("alt", 16), ("shift", 1), ("cmd", 8)) if e.state & bit]
         if not re.fullmatch(r"f\d+", name) and not set(mods) - {"shift"}:

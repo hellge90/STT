@@ -63,10 +63,17 @@ W=$(osascript -e 'tell application "System Events" to tell process "STT Dictatio
 click() { osascript -e "tell application \"System Events\" to click at {$((${W%,*}+$1)), $((${W#*,}+$2))}" >/dev/null 2>&1 || true; }
 brew install --quiet cliclick >/dev/null 2>&1; click() { cliclick "c:$((${W%,*}+$1)),$((${W#*,}+$2))"; }
 click 575 167; sleep 1; shot 6-press-a-key
-osascript -e 'tell application "System Events" to key code 40 using {control down, option down}'; sleep 1; shot 7-hotkey-changed
+cliclick w:200 kd:ctrl,alt w:200; osascript -e 'tell application "System Events" to key code 40'; cliclick ku:ctrl,alt; sleep 1; shot 7-hotkey-changed
 grep -q '^hotkey = ctrl+alt+k' "$INI"; result "hotkey changed in the window" $?
 click 575 251; sleep 1; shot 8-languages
-osascript -e 'tell application "System Events" to key code 53'; 
+cliclick "c:$((${W%,*}+495)),$((${W#*,}+500))"; sleep 1
+echo "== uninstall"
+cp "$LOG" "$INI" "$OUT/"
+click 71 569; sleep 2; shot 9-uninstall-question
+osascript -e 'tell application "System Events" to key code 36'; sleep 8; shot 10-uninstalled
+! ls -d "$APP" "$HOME/Library/LaunchAgents/$ID.plist" "$HOME/Library/Logs/STT Dictation" "$HOME/Library/Application Support/STT Dictation" 2>/dev/null; result "uninstall removes the app, settings, log and login item" $?
+du -sh ~/.cache/huggingface; [ "$(du -sm ~/.cache/huggingface | cut -f1)" -lt 5 ]; result "uninstall removes the speech models" $?
+! pgrep -f "STT Dictation.app"; result "nothing keeps running" $?
 ps aux | grep "[S]TT Dictation.app" | tee "$OUT/ps.txt" | head -3
-cp "$LOG" "$INI" "$OUT/"; echo "== log"; cat "$LOG"; echo "== results"; cat "$OUT/results.txt"
+echo "== log"; cat "$OUT/stt.log"; echo "== results"; cat "$OUT/results.txt"
 exit $FAILED
