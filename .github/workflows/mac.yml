@@ -1,0 +1,34 @@
+# Builds the Mac app and tests it on real Macs: speaks through a virtual microphone and checks what gets typed.
+name: Mac app
+on:
+  workflow_dispatch:
+  push:
+    paths: ["STTMac/**", ".github/workflows/mac.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: STTMac/build.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: STT-Dictation-Mac, path: STTMac/dist/STT-Dictation-Mac.zip}
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: {os: [macos-15, macos-26]}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: STT-Dictation-Mac}
+      - run: STTMac/ci-test.sh "$PWD/STT-Dictation-Mac.zip"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "test-${{ matrix.os }}", path: out}

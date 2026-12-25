@@ -8,3 +8,9 @@ STTDone/
 .venv/
 __pycache__/
 *.pyc
+
+# Mac build output
+STTMac/build/
+STTMac/dist/
+*.icns
+*.spec
