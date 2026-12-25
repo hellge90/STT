@@ -13,7 +13,7 @@ You need a Mac with Apple Silicon (M1 or newer) and macOS 14 or later.
 Open **Terminal** (press Command+Space, type `terminal`, press Return) and paste this:
 
 ```bash
-mkdir -p ~/Applications && cd ~/Applications && curl -L https://github.com/hellge90/STT/releases/latest/download/STT-Dictation-Mac.zip -o stt.zip && ditto -x -k stt.zip . && rm stt.zip && open "STT Dictation.app"
+mkdir -p ~/Applications && cd ~/Applications && curl -fL https://github.com/hellge90/STT/releases/latest/download/STT-Dictation-Mac.zip -o stt.zip && rm -rf "STT Dictation.app" && ditto -x -k stt.zip . && rm stt.zip && open "STT Dictation.app"
 ```
 
 The app downloads its speech model (490 MB, once). Then macOS asks two questions:
@@ -43,7 +43,7 @@ Open **STT Dictation** (Command+Space, type `stt`) to see if it's running and to
 | **Hotkey** | Click **Change...** and press the key you want |
 | **Languages** | Tick the ones you speak, out of about 100, or detect any language |
 | **Stop by itself** | After 2 seconds of quiet by default. Turn it off to stop with the hotkey instead |
-| **Also start when I say** | Hands-free, off by default. Say "Hey dude", or your own phrase, and then your message |
+| **Also start when I say** | Hands-free, off by default. Say "Hey dude", or your own phrase, and then your message. Downloads a small extra model (150 MB) the first time |
 | **World of Warcraft** | Opens the chat box for you, and can send the message right away |
 
 Closing the window keeps dictation running in the background. Command+Q quits it. It starts by itself when you log
@@ -65,4 +65,4 @@ To update, run the install command again after quitting the app (Command+Q). You
 ## Build it yourself
 
 `./build.sh` makes the app from [`stt_mac.py`](stt_mac.py); it needs Python 3.12. The published download is built and
-tested by GitHub on real Macs, with the steps in [`mac.yml`](../.github/workflows/mac.yml).
+tested on GitHub's Macs, with the steps in [`mac.yml`](../.github/workflows/mac.yml).

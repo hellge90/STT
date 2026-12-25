@@ -5,7 +5,7 @@
 <p align="center"><b>Talk instead of typing, in any program.</b><br>
 Press a key, say it, and your words appear where your cursor is.</p>
 
-<p align="center">Free · Private: your voice never leaves your PC · Works offline · Linux and Windows</p>
+<p align="center">Free · Private: your voice never leaves your PC · Works offline · Windows, Mac and Linux</p>
 
 <p align="center"><img src="docs/window.png" width="500" alt="The STT Dictation window on Windows: status, hotkey, languages, silence timer and wake phrase"></p>
 
@@ -21,15 +21,15 @@ Press a key, say it, and your words appear where your cursor is.</p>
 
 ## What it can do
 
-| | Windows | Linux |
-|---|:---:|:---:|
-| Press a key, talk, get text | ✅ | ✅ |
-| Detects your language | ✅ | ✅ |
-| Starts by itself with the PC | ✅ | ✅ |
-| Stops by itself when you go quiet (2 seconds, adjustable) | ✅ | ✅ |
-| Hands-free: say "Hey dude", or your own phrase (optional) | ✅ | ✅ |
-| One window for all settings | ✅ | ✅ |
-| World of Warcraft chat | ✅ | |
+|  | Windows | Mac | Linux |
+| --- | :---: | :---: | :---: |
+| Press a key, talk, get text | ✅ | ✅ | ✅ |
+| Detects your language | ✅ | ✅ | ✅ |
+| Starts by itself with the PC | ✅ | ✅ | ✅ |
+| Stops by itself when you go quiet (2 seconds, adjustable) | ✅ | ✅ | ✅ |
+| Hands-free: say "Hey dude", or your own phrase (optional) | ✅ | ✅ | ✅ |
+| One window for all settings | ✅ | ✅ | ✅ |
+| World of Warcraft chat | ✅ | ✅ |  |
 
 ## Install
 
@@ -41,6 +41,17 @@ Press a key, say it, and your words appear where your cursor is.</p>
 3. When the STT Dictation window says **Ready**, press **F11** and talk.
 
 To change anything later, press the Windows key, type `stt` and press Enter. [More about the Windows version](STTWindows/README.md)
+
+### Mac (Apple Silicon, macOS 14 or later)
+
+Open **Terminal** and paste this:
+
+```bash
+mkdir -p ~/Applications && cd ~/Applications && curl -fL https://github.com/hellge90/STT/releases/latest/download/STT-Dictation-Mac.zip -o stt.zip && rm -rf "STT Dictation.app" && ditto -x -k stt.zip . && rm stt.zip && open "STT Dictation.app"
+```
+
+Allow the two things macOS asks about (Accessibility and Microphone), then press **Control+Option+D** and talk.
+[More about the Mac version](STTMac/README.md)
 
 ### Linux
 
@@ -60,7 +71,8 @@ When it says **Ready**, press **F11** and talk. To change anything later, open *
 ## What gets installed, and from where
 
 The installer is a readable script: [`install.ps1`](STTWindows/install.ps1) on Windows,
-[`setup.sh`](STTLinux/setup.sh) on Linux. It only downloads from these places:
+[`setup.sh`](STTLinux/setup.sh) on Linux. The Mac app has everything inside except the speech model, and
+is built by GitHub with [`build.sh`](STTMac/build.sh). The installers only download from these places:
 
 | What | Why | From | Size |
 |---|---|---|---|
@@ -88,7 +100,12 @@ Start menu entry and one startup shortcut. Uninstalling removes all of it except
 `~/.config/stt-dictation`. `setup.sh` also adds a systemd user service, an app menu entry, the F11 shortcut
 (GNOME), and a few small system packages if they're missing, such as `wl-clipboard`. It asks for your password for those, and for a rule that lets it press the paste key.
 
-After the install, the program itself needs no internet.
+**On a Mac** everything is in `~/Applications/STT Dictation.app`. Your settings are in
+`~/Library/Application Support/STT Dictation`, the log in `~/Library/Logs/STT Dictation`, and the speech models in
+`~/.cache/huggingface`. **Uninstall...** in the window removes all of it.
+
+After the install, the program itself needs no internet. On a Mac, the speech model is downloaded the first time you
+open the app, and a small one (150 MB) the first time you turn on the wake phrase.
 
 <details>
 <summary><b>Set it up by hand instead</b> (copy and paste)</summary>
@@ -127,6 +144,7 @@ you it needs access to `/dev/uinput`; `setup.sh` step 2 shows the rule for that.
 | | Tested | Not tested yet |
 |---|---|---|
 | **Windows** | A fresh Windows 10 in a virtual machine, without a graphics card: install, dictation, silence timer, wake phrase, settings, start with Windows, uninstall | NVIDIA graphics cards, Windows 11, the real World of Warcraft (tried with a stand-in window) |
+| **Mac** | Automatically, on GitHub's Macs with macOS 15 and 26: install, dictation, silence timer, wake phrase, changing the hotkey, uninstall, with a computer voice through a virtual microphone | By a person on their own Mac: the permission questions, a real microphone, start at login, the real World of Warcraft |
 | **Linux** | A fresh Ubuntu 26.04 in a virtual machine, without a graphics card: install, update from the old version, dictation, silence timer, wake phrase, settings, start at login, uninstall. The previous version is used every day with an NVIDIA card | This version on an NVIDIA card, other distributions and desktops |
 
 **Can you help fill the gaps?** [Open an issue](https://github.com/hellge90/STT/issues) and say which system
