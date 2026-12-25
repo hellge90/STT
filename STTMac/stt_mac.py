@@ -357,7 +357,7 @@ class Engine:
         self.lock, self.chunks, self.heard, self.heard_at = threading.Lock(), [], [], 0
         self.rec, self.stream, self.started, self.session = False, None, 0.0, 0
         self.strip, self.wake, self.alive = False, None, 0.0
-        self.model = self.wake_model = None
+        self.model = self.wake_model = self.model_name = None
         threading.Thread(target=self.run, daemon=True).start()
 
     def tell(self, *cmd):
@@ -373,8 +373,16 @@ class Engine:
             self.vad = VadOptions(min_speech_duration_ms=150, min_silence_duration_ms=100, speech_pad_ms=0)
             t = time.time()
             name = "small" if self.cfg.model == "auto" else self.cfg.model
-            self.model = whisper(name, lambda: setattr(self, "state", "downloading"), device="cpu", compute_type="int8")
-            self.load_wake_model(name)
+            while self.model is None:
+                try:
+                    self.model = whisper(name, lambda: setattr(self, "state", "downloading"), device="cpu", compute_type="int8")
+                except Exception as e:
+                    if self.state != "downloading" and self.state != "offline":
+                        raise
+                    log("the download failed, trying again in 30 seconds:", e)
+                    self.state = "offline"
+                    time.sleep(30)
+            self.model_name = name
             log(f"model {name} ready in {time.time() - t:.1f}s, hotkey {self.cfg.hotkey}")
         except Exception:
             log(traceback.format_exc())
@@ -394,12 +402,6 @@ class Engine:
                 log(traceback.format_exc())
                 self.rec, self.state = False, "nomic"
 
-    def load_wake_model(self, name=None):
-        """A small, quick model, so listening all the time stays light."""
-        if self.cfg.wake_on and self.wake_model is None:
-            self.wake_model = self.model if name in ("tiny", "base") else \
-                whisper("base", lambda: setattr(self, "state", "downloading"), device="cpu", compute_type="int8", cpu_threads=2)
-
     def handle(self, cmd, arg=None):
         if cmd == "toggle" and self.on:
             self.stop() if self.rec else self.start()
@@ -410,9 +412,6 @@ class Engine:
         elif cmd == "silence" and self.rec and arg == self.session:
             log("silence: stopped by itself"); self.stop()
         elif cmd == "settings":  # changed in the window
-            self.load_wake_model()
-            if self.state == "downloading":
-                self.state = "ready"
             if not self.cfg.wake_on and not self.rec:
                 self.close_stream()
         elif cmd == "on":
@@ -525,8 +524,17 @@ class Engine:
         while True:
             time.sleep(0.2)
             try:
-                if self.rec or not self.on or not self.cfg.wake_on or self.wake_model is None:
+                if self.rec or not self.on or not self.cfg.wake_on:
                     begin = None
+                    continue
+                if self.wake_model is None:  # a small, quick model, so listening all the time stays light
+                    try:
+                        self.wake_model = self.model if self.model_name in ("tiny", "base") else \
+                            whisper("base", lambda: None, device="cpu", compute_type="int8", cpu_threads=2)
+                        log(f"listening for {self.cfg.phrase!r}")
+                    except Exception as e:  # the hotkey works meanwhile
+                        log("the download for the wake phrase failed, trying again in 30 seconds:", e)
+                        time.sleep(30)
                     continue
                 try:
                     self.open_stream()  # does nothing while it is running
@@ -795,6 +803,8 @@ class Window:
             text, color, tip = "Starting...", orange, "Loading the speech model. This can take up to a minute."
         elif e.state == "downloading":
             text, color, tip = "Downloading the speech model...", orange, "Only the first time. It is up to 490 MB."
+        elif e.state == "offline":
+            text, color, tip = "Couldn't download the speech model", red, "Check your internet connection. It tries again by itself every 30 seconds."
         elif not e.on:
             text, color, tip = "Stopped", "gray", "Click Start to use it again."
         elif not self.hotkey_ok:
@@ -802,9 +812,11 @@ class Window:
         elif e.state == "nomic":
             text, color, tip = "No sound from the microphone", red, "Allow STT Dictation in System Settings > Privacy & Security > Microphone, and check System Settings > Sound > Input."
         else:
-            text = f"Ready: press {hk}" + (f" or say \u201c{cfg.phrase}\u201d" if cfg.wake_on else " and talk")
+            text = f"Ready: press {hk}" + (f" or say \u201c{cfg.phrase}\u201d" if cfg.wake_on and e.wake_model else " and talk")
             color, tip = green, (f"It stops after {cfg.silence:g} seconds of silence, or when you press {hk} again." if cfg.silence
                                  else f"Press {hk} again when you are done.") + " You can close this window."
+            if cfg.wake_on and not e.wake_model:
+                tip = f"\u201c{cfg.phrase}\u201d will work in a moment: it is getting its speech model (150 MB, only once)."
         self.status.config(text=text, foreground=color)
         self.help.config(text=tip)
         self.toggle.config(text="Stop" if e.on else "Start")
@@ -849,9 +861,8 @@ class Window:
             self.end_capture()
             return "break"
         name = KEYCODES.get((e.keycode >> 24) & 0xFF)  # Tk on Mac puts the key's position in the top byte
-        log(f"key pressed: {name} ({e.keysym!r}, {e.keycode:#x}, {e.state:#x})")
-        # only Control, Option, Shift or Command so far: wait for the key itself
-        if not name or e.keysym.endswith(("_L", "_R")) or e.keysym in ("", "??", "NoSymbol") or not e.keycode & 0x3FFFFF:
+        # 0xF8FE is Tk's mark for only Control, Option, Shift or Command so far: wait for the key itself
+        if not name or e.keycode & 0x3FFFFF == 0xF8FE:
             return "break"
         mods = [m for m, bit in (("ctrl", 4), ("alt", 16), ("shift", 1), ("cmd", 8)) if e.state & bit]
         if not re.fullmatch(r"f\d+", name) and not set(mods) - {"shift"}:

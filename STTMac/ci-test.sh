@@ -29,7 +29,7 @@ sudo killall tccd; sleep 1
 
 echo "== first start"
 open "$APP"; sleep 8; shot 1-first-start
-wait_log "ready in" 150; result "starts and downloads the model" $?
+wait_log "ready in" 400; result "starts and downloads the model" $?
 sleep 2; shot 2-ready
 [ "$(grep -c starting "$LOG")" = 1 ]; result "only one copy runs" $?
 [ -f "$HOME/Library/LaunchAgents/$ID.plist" ]; result "start at login is set" $?
@@ -45,7 +45,7 @@ echo "TextEdit got: $(cat /tmp/note.txt)"; grep -qi "test of the dictation progr
 echo "== hands-free"
 osascript -e 'tell application id "'$ID'" to quit' 2>/dev/null; pkill -f "STT Dictation.app"; sleep 2
 sed -i '' 's/^enabled = no/enabled = yes/' "$INI"
-mark; open -g "$APP" --args --background; wait_log "ready in" 90; result "starts in the background with the wake phrase" $?
+mark; open -g "$APP" --args --background; wait_log "listening for" 200; result "starts in the background with the wake phrase" $?
 open -a TextEdit /tmp/note.txt; sleep 6
 mark; speak "Hey guys, are you coming to the raid tonight?"; sleep 7
 ! tail -n +"$MARK" "$LOG" | grep -q recording; result "other talk is ignored" $?
