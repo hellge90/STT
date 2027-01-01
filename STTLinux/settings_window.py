@@ -6,6 +6,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+import presets
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP_ID = "io.github.hellge90.STTDictation"
@@ -196,6 +197,21 @@ class Window(Adw.ApplicationWindow):
         self.beeps = self.switch(row, yes("STT_BEEPS", "yes"))
         group.add(row)
 
+        group = Adw.PreferencesGroup(title="Speech model")
+        page.append(group)
+        self.model = get("STT_MODEL", "auto") or "auto"
+        self.models = {"auto": "Automatic", **{k: p["label"] for k, p in presets.PRESETS.items()}}
+        self.models.setdefault(self.model, self.model)  # a Whisper model you named in stt.env yourself
+        self.model_row = Adw.ComboRow(title="Setting", model=Gtk.StringList.new(list(self.models.values())))
+        self.model_row.set_selected(list(self.models).index(self.model))
+        self.model_row.connect("notify::selected", self.changed)
+        group.add(self.model_row)
+        self.picked = Adw.ActionRow(title="Picked for this PC")
+        again = Gtk.Button(label="Detect again", valign=Gtk.Align.CENTER)
+        again.connect("clicked", self.on_detect)
+        self.picked.add_suffix(again)
+        group.add(self.picked)
+
         group = Adw.PreferencesGroup(title="Hands-free")
         page.append(group)
         row = Adw.ActionRow(title="Also start when I say",
@@ -277,6 +293,7 @@ class Window(Adw.ApplicationWindow):
             self.status.add_css_class(css)
         self.running = text not in ("Stopped", "It stopped because of an error")
         self.toggle.set_label("Stop" if self.running else "Start")
+        self.picked.set_subtitle(GLib.markup_escape_text(presets.describe(presets.saved(), cfg.get("STT_DEVICE", "auto"))))
         return True
 
     def on_toggle(self, _):
@@ -341,6 +358,13 @@ class Window(Adw.ApplicationWindow):
         self.hint.set_text(text)
         (self.hint.add_css_class if bad else self.hint.remove_css_class)("error")
 
+    # ----- speech model -----
+    def on_detect(self, _):
+        systemctl("stop")
+        presets.forget()  # the service looks at the PC again when it starts
+        self.start()
+        self.refresh()
+
     # ----- languages -----
     def show_languages(self):
         names = [LANGUAGES[c] for c in self.langs]
@@ -404,8 +428,10 @@ class Window(Adw.ApplicationWindow):
         if self.wake.get_active() and len(re.sub(r"[\W_]", "", phrase)) < 5:
             return self.say("Pick a longer phrase, two words or more, so it doesn't start by accident.", bad=True)
         self.silence.update()
+        model = list(self.models)[self.model_row.get_selected()]
         try:
-            write_settings({"STT_LANG": self.langs[0] if len(self.langs) == 1 else "auto",
+            write_settings({**({"STT_MODEL": model} if model != self.model else {}),
+                            "STT_LANG": self.langs[0] if len(self.langs) == 1 else "auto",
                             "STT_LANGS": ",".join(self.langs),
                             "STT_SILENCE": f"{self.silence.get_value():g}" if self.auto_stop.get_active() else "0",
                             "STT_WAKE": "yes" if self.wake.get_active() else "no",
@@ -413,7 +439,7 @@ class Window(Adw.ApplicationWindow):
                             "STT_BEEPS": "yes" if self.beeps.get_active() else "no"})
         except OSError as e:
             return self.say(f"Could not save: {e}", bad=True)
-        self.cfg = read_settings()
+        self.cfg, self.model = read_settings(), model
         self.save_btn.set_sensitive(False)
         self.say("Saved.")
         self.start()

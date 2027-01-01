@@ -1,9 +1,11 @@
-"""The STT Dictation window: shows if it is running, and changes the hotkey, language, sounds and
+"""The STT Dictation window: shows if it is running, and changes the hotkey, language, speech model, sounds and
 World of Warcraft options. Saves to settings.ini and restarts the program (stt_windows.py)."""
 import configparser, ctypes, os, re, subprocess, sys, time
 import tkinter as tk
 from ctypes import wintypes
 from tkinter import ttk
+
+import presets
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(os.environ.get("LOCALAPPDATA", HERE), "STTDictation")
@@ -151,6 +153,9 @@ class Window:
         self.beeps = tk.BooleanVar(value=yes("general", "beeps", True))
         self.open_chat = tk.BooleanVar(value=yes("wow", "open_chat", True))
         self.send = tk.BooleanVar(value=yes("wow", "send", False))
+        self.model, self.device = get("general", "model", "auto") or "auto", get("general", "device", "auto")
+        self.models = {"auto": "Automatic", **{k: p["label"] for k, p in presets.PRESETS.items()}}
+        self.models.setdefault(self.model, self.model)  # a Whisper model you named in settings.ini yourself
 
         style = ttk.Style()
         style.configure(".", font=("Segoe UI", 10))
@@ -207,6 +212,19 @@ class Window:
         ttk.Checkbutton(box, text="Beep when it starts and stops listening", variable=self.beeps,
                         command=self.changed).grid(row=2, column=0, columnspan=2, sticky="w", pady=(8, 0))
 
+        box = ttk.LabelFrame(main, text="Speech model", padding=12)
+        box.pack(fill="x", pady=(10, 0))
+        row = ttk.Frame(box)
+        row.pack(fill="x")
+        self.model_box = ttk.Combobox(row, values=list(self.models.values()), state="readonly", width=24)
+        self.model_box.current(list(self.models).index(self.model))
+        self.model_box.bind("<<ComboboxSelected>>", lambda e: self.changed())
+        self.model_box.pack(side="left")
+        ttk.Button(row, text="Detect again", command=self.on_detect).pack(side="right")
+        # always two lines high, like the help text at the top
+        self.picked = tk.Label(box, font=("Segoe UI", 9), fg="#555", wraplength=430, height=2, justify="left", anchor="nw")
+        self.picked.pack(fill="x", pady=(6, 0))
+
         box = ttk.LabelFrame(main, text="World of Warcraft", padding=12)
         box.pack(fill="x", pady=(10, 0))
         ttk.Checkbutton(box, text="Open the chat box for me", variable=self.open_chat,
@@ -251,7 +269,7 @@ class Window:
         elif running and state == "nomic":
             text, color, tip = "No microphone", "#b00000", "Check the microphone in Windows Settings > System > Sound > Input, and that apps may use it, then try again."
         elif running or (not state and time.time() - self.started < 15):
-            text, color, tip = "Starting...", "#8a5a00", "Loading the speech model. This can take up to a minute."
+            text, color, tip = "Starting...", "#8a5a00", "Loading the speech model. This can take up to a minute, or longer if it has to be downloaded first."
         elif state == "hotkey":
             text, color, tip = f"{hk} is used by another program", "#b00000", "Pick another hotkey below."
         elif state == "error":
@@ -262,6 +280,7 @@ class Window:
         self.help.config(text=tip)
         self.toggle.config(text="Stop" if text != "Paused" and (running or text == "Starting...") else "Start",
                            state="disabled" if text == "Paused" else "normal")
+        self.picked.config(text="Picked for this PC: " + presets.describe(presets.saved(), self.device))
 
     def how_to_start(self, hk):
         cfg = read_settings()
@@ -345,6 +364,16 @@ class Window:
 
     def say(self, text, bad=False):
         self.hint.config(text=text, foreground="#b00000" if bad else "#555")
+
+    # ----- speech model -----
+    def on_detect(self):
+        if self.capturing:
+            return self.say("Pick a hotkey first, or click Cancel.", bad=True)
+        stop_app()
+        presets.forget()  # the program looks at the PC again when it starts
+        self.was_running = False
+        self.start()
+        self.show_status()
 
     # ----- languages -----
     def show_languages(self):
@@ -434,10 +463,14 @@ class Window:
                   ("wow", "send"): "yes" if self.send.get() else "no"}
         values["general", "language"] = self.langs[0] if len(self.langs) == 1 else "auto"
         values["general", "languages"] = ",".join(self.langs)
+        model = list(self.models)[self.model_box.current()]
+        if model != self.model:
+            values["general", "model"] = model
         try:
             write_settings(values)
         except OSError as e:
             return self.say(f"Could not save: {e}", bad=True)
+        self.model = model
         self.save_btn.config(state="disabled")
         self.say("Saved.")
         self.was_running = False

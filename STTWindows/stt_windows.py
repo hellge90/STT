@@ -5,6 +5,8 @@ send the message. Runs Whisper locally (free, offline). Settings: settings.ini n
 import configparser, ctypes, difflib, os, queue, re, sys, threading, time, traceback
 from ctypes import wintypes
 
+import presets
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(os.environ.get("LOCALAPPDATA", HERE), "STTDictation")
 os.makedirs(DATA, exist_ok=True)
@@ -276,20 +278,22 @@ def whisper(name, **options):
 def load_model():
     import ctranslate2
     import numpy as np
-    # with "auto", look for an NVIDIA GPU first: trying the GPU model would download all of it (1.6 GB)
-    want_gpu = DEVICE == "cuda" or (DEVICE == "auto" and ctranslate2.get_cuda_device_count() > 0)
-    if want_gpu:
+    found = presets.saved()
+    if not found:  # the first launch, or "Detect again" in the window
+        found = presets.detect()
+        log("this PC:", found["specs"], "-> picked", found["setting"])
+    name, gpu, cpu_name = presets.choose(MODEL, DEVICE, found["setting"], presets.only_english(LANG, LANGS))
+    # look for an NVIDIA GPU first: trying the GPU model would download all of it (1.6 GB)
+    if gpu and (DEVICE == "cuda" or ctranslate2.get_cuda_device_count() > 0):
         try:
-            name = "large-v3-turbo" if MODEL == "auto" else MODEL
-            m = whisper(name, device="cuda", compute_type="float16")
+            m = whisper(name, device="cuda", compute_type=presets.COMPUTE["cuda"])
             m.transcribe(np.zeros(RATE, np.float32), beam_size=1)
             return m, name, "GPU"
         except Exception as e:
             if DEVICE == "cuda":
                 raise
             log("GPU not used:", e)
-    name = "small" if MODEL == "auto" else MODEL
-    return whisper(name, device="cpu", compute_type="int8"), name, "CPU"
+    return whisper(cpu_name, device="cpu", compute_type=presets.COMPUTE["cpu"]), cpu_name, "CPU"
 
 
 # ---------- wake phrase ----------
@@ -320,7 +324,7 @@ def main():
     t = time.time()
     model, name, where = load_model()
     wake_model = model
-    if WAKE and where == "CPU" and name not in ("tiny", "base"):
+    if WAKE and where == "CPU" and not name.startswith(("tiny", "base")):
         # a small, quick model, so listening all the time stays light
         wake_model = whisper("base", device="cpu", compute_type="int8", cpu_threads=2)
     log(f"model {name} on {where} ready in {time.time() - t:.1f}s, hotkey {HOTKEY}" + (f", wake phrase {WAKE!r}" if WAKE else ""))
@@ -489,7 +493,9 @@ def main():
                     log("too short"); continue
                 t0 = time.time()
                 lang = None if LANG == "auto" else LANG
-                if lang is None and LANGS:
+                if lang is None and len(LANGS) == 1:
+                    lang = LANGS[0]  # nothing to detect, and English-only models can't
+                elif lang is None and LANGS:
                     # the wake phrase may be in another language than the message: skip it here
                     _, _, probs = model.detect_language(audio[RATE:] if strip and len(audio) > 2 * RATE else audio)
                     probs = dict(probs)

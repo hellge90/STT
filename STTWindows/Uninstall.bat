@@ -25,7 +25,7 @@ del "%PROGS%\STT Dictation - Change hotkey.lnk" >nul 2>&1
 del "%PROGS%\STT Dictation - Uninstall.lnk" >nul 2>&1
 reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\STTDictation" /f >nul 2>&1
 set "HUB=%USERPROFILE%\.cache\huggingface\hub"
-for %%m in (mobiuslabsgmbh--faster-whisper-large-v3-turbo Systran--faster-whisper-small Systran--faster-whisper-base) do rmdir /s /q "%HUB%\models--%%m" >nul 2>&1
+for %%m in (mobiuslabsgmbh--faster-whisper-large-v3-turbo Systran--faster-whisper-small Systran--faster-whisper-base Systran--faster-whisper-base.en) do rmdir /s /q "%HUB%\models--%%m" >nul 2>&1
 rmdir /s /q "%DATA%" >nul 2>&1
 
 echo.

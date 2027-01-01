@@ -66,7 +66,7 @@ function Stop-Stt {
 Stop-Stt
 New-Item -ItemType Directory -Path $Dir -Force | Out-Null
 if ($Src -ne $Dir) {
-    foreach ($f in "stt_windows.py", "settings_window.py", "stt.ico", "Uninstall.bat", "README.md", "how-it-works.png") {
+    foreach ($f in "stt_windows.py", "settings_window.py", "presets.py", "stt.ico", "Uninstall.bat", "README.md", "how-it-works.png") {
         Copy-Item (Join-Path $Src $f) $Dir -Force
         Unblock-File (Join-Path $Dir $f)
     }
@@ -93,9 +93,14 @@ if ($Gpu) {
 }
 
 # 3. Model -----------------------------------------------------------------------
-$ini = Get-Content (Join-Path $Dir "settings.ini") | Where-Object { $_ -match '^\s*model\s*=' } | Select-Object -First 1
-$Model = if ($ini) { ($ini -split '=', 2)[1].Trim() } else { "auto" }
-if ($Model -eq "auto") { $Model = if ($Gpu) { "large-v3-turbo" } else { "small" } }
+function Get-Setting($name) {
+    $line = Get-Content (Join-Path $Dir "settings.ini") | Where-Object { $_ -match "^\s*$name\s*=" } | Select-Object -First 1
+    $value = if ($line) { ($line -split '=', 2)[1].Trim() }
+    if ($value) { $value } else { "auto" }
+}
+# presets.py looks at the PC's specs, unless you picked a model yourself
+$Model = & $Py -c ($DllDir + "sys.path.insert(0, sys.argv[1]); import presets; print(presets.model_to_download(*sys.argv[2:]))") $Dir (Get-Setting "model") (Get-Setting "device") (Get-Setting "language") (Get-Setting "languages") | Select-Object -Last 1
+if ($LASTEXITCODE -ne 0 -or -not $Model) { Fail "Could not pick a speech model. The error is shown above." }
 Say "3/5 Downloading Whisper model '$Model' (once; up to 1.6 GB)"
 $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"
 $ModelPath = & $Py -c ($DllDir + "from faster_whisper.utils import download_model; print(download_model('$Model'))") | Select-Object -Last 1
