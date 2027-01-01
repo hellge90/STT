@@ -6,12 +6,13 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
-import presets
+import presets, report
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP_ID = "io.github.hellge90.STTDictation"
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 STATEFILE = os.path.join(RUNTIME, "stt.state")
+LASTFILE = os.path.join(RUNTIME, "stt-last.txt")
 CONFIG = os.path.join(GLib.get_user_config_dir(), "stt-dictation", "stt.env")
 KEYS_SCHEMA = "org.gnome.settings-daemon.plugins.media-keys"
 KEYS_PATH = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/stt-dictate/"
@@ -74,6 +75,11 @@ def write_settings(values):
 # ---------- the background service and its shortcut ----------
 def systemctl(*args):
     return subprocess.run(["systemctl", "--user", *args, "stt.service"], capture_output=True, text=True).stdout.strip()
+
+
+def read_log(*args):
+    return subprocess.run(["journalctl", "--user", "-u", "stt.service", "--no-pager", *args], capture_output=True,
+                          text=True, errors="replace").stdout
 
 
 def app_state():
@@ -235,11 +241,11 @@ class Window(Adw.ApplicationWindow):
         group.add(self.wow)
 
         bottom = Gtk.Box(spacing=8)
-        for text, action in (("Open log", self.on_log), ("Uninstall…", self.on_uninstall)):
+        for text, action in (("Open log", self.on_log), ("Report a problem…", self.on_report), ("Uninstall…", self.on_uninstall)):
             b = Gtk.Button(label=text)
             b.connect("clicked", action)
             bottom.append(b)
-        self.hint = Gtk.Label(xalign=1, hexpand=True, wrap=True, max_width_chars=34, justify=Gtk.Justification.RIGHT,
+        self.hint = Gtk.Label(xalign=1, hexpand=True, wrap=True, max_width_chars=22, justify=Gtk.Justification.RIGHT,
                               height_request=40)
         bottom.append(self.hint)
         page.append(bottom)
@@ -465,8 +471,65 @@ class Window(Adw.ApplicationWindow):
     def on_log(self, _):
         path = os.path.join(RUNTIME, "stt-log.txt")  # only you can read this folder, and it is emptied when you log out
         with open(path, "w") as f:
-            subprocess.run(["journalctl", "--user", "-u", "stt.service", "-n", "500", "--no-pager", "-o", "short-iso"], stdout=f)
+            f.write(report.clean(read_log("-n", "500", "-o", "short-iso")))
         Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(path), self.get_display().get_app_launch_context())
+
+    def on_report(self, _):
+        win = Adw.Window(transient_for=self, modal=True, title="Report a problem", default_width=520, default_height=600)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        bar = Adw.HeaderBar(show_end_title_buttons=False)
+        close, copy, send = Gtk.Button(label="Close"), Gtk.Button(label="Copy"), Gtk.Button(label="Send…")
+        send.add_css_class("suggested-action")
+        bar.pack_start(close); bar.pack_end(send); bar.pack_end(copy)
+        box.append(bar)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=12, margin_bottom=12,
+                        margin_start=12, margin_end=12)
+        box.append(inner)
+
+        def label(text, *css):
+            l = Gtk.Label(label=text, wrap=True, xalign=0)
+            for c in css:
+                l.add_css_class(c)
+            inner.append(l)
+
+        label("What went wrong? If it heard you wrong, write what you said.")
+        problem = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False, top_margin=6, left_margin=6)
+        inner.append(Gtk.Frame(child=Gtk.ScrolledWindow(child=problem, height_request=70)))
+        include = Gtk.CheckButton(label="Include the last sentence it typed")
+        inner.append(include)
+        label("This is the whole report. Nothing you dictated is in it unless you tick the box:", "dim-label")
+        preview = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=6, left_margin=6)
+        inner.append(Gtk.Frame(child=Gtk.ScrolledWindow(child=preview, vexpand=True)))
+        label("Send opens GitHub in your browser with the report copied: press Ctrl+V there, then Submit. You need a free "
+              "GitHub account, and everyone can read what is posted there. Without an account, click Copy and send it to "
+              "whoever gave you the program.", "dim-label", "caption")
+        names = ("MODEL", "DEVICE", "LANG", "LANGS", "SILENCE", "WAKE", "WOW_KEY", "PASTE")
+        settings = {n.lower(): self.cfg.get("STT_" + n, "") for n in names}
+        log = read_log("-n", "200", "-o", "cat")
+
+        def show(*_):
+            b = problem.get_buffer()
+            preview.get_buffer().set_text(report.build(
+                log, settings, self.cfg.get("STT_DEVICE", "auto"), b.get_text(b.get_start_iter(), b.get_end_iter(), False),
+                report.last_sentence(LASTFILE) if include.get_active() else None))
+
+        def on_copy(_):
+            b = preview.get_buffer()
+            self.get_clipboard().set(b.get_text(b.get_start_iter(), b.get_end_iter(), False))
+            self.say("Report copied. Press Ctrl+V to paste it.")
+
+        def on_send(_):
+            on_copy(_)
+            Gio.AppInfo.launch_default_for_uri(report.ISSUES, self.get_display().get_app_launch_context())
+
+        problem.get_buffer().connect("changed", show)
+        include.connect("toggled", show)
+        close.connect("clicked", lambda _: win.close())
+        copy.connect("clicked", on_copy)
+        send.connect("clicked", on_send)
+        show()
+        win.set_content(box)
+        win.present()
 
     def on_uninstall(self, _):
         win = Adw.Window(transient_for=self, modal=True, title="Uninstall", default_width=400, resizable=False)

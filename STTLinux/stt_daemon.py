@@ -18,11 +18,12 @@ Settings (environment variables; the STT Dictation window writes them to ~/.conf
 """
 import difflib, fcntl, os, queue, re, shutil, socket, struct, subprocess, threading, time, traceback, wave
 import numpy as np
-import presets
+import presets, report
 
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 SOCK = os.path.join(RUNTIME, "stt.sock")
 STATEFILE = os.path.join(RUNTIME, "stt.state")
+LASTFILE = os.path.join(RUNTIME, "stt-last.txt")  # the last sentence, for a problem report; in memory only, gone when you log out
 
 
 def env(name, default):
@@ -227,13 +228,14 @@ def main():
     from faster_whisper.vad import VadOptions, get_speech_timestamps
 
     set_state("loading")
+    report.remember(LASTFILE, "")
     t = time.time()
     model, name, where = load_model()
     wake_model = model
     if WAKE and where == "CPU" and not name.startswith(("tiny", "base")):
         # a small, quick model, so listening all the time stays light
         wake_model = whisper("base", device="cpu", compute_type="int8", cpu_threads=2)
-    log(f"model {name} on {where} ready in {time.time() - t:.1f}s" + (f", wake phrase {WAKE!r}" if WAKE else ""))
+    log(f"model {name} on {where} ready in {time.time() - t:.1f}s" + (", wake phrase on" if WAKE else ""))
     kb = None
     if PASTE in COMBOS:
         try:
@@ -405,7 +407,8 @@ def main():
                 if strip:
                     rest = after_wake(text)
                     text = text if rest is None else rest
-                log(f"{len(audio)/RATE:.1f}s audio -> {time.time()-t0:.2f}s [{info.language}] {text!r}")
+                log(report.heard(len(audio) / RATE, time.time() - t0, info.language, text))
+                report.remember(LASTFILE, text)
                 if not any(c.isalnum() for c in text):
                     continue  # silence/noise hallucinations like "!!!!" or "..."
                 copy_text(text + " ")

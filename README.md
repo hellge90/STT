@@ -181,9 +181,20 @@ than Balanced there. On a real NVIDIA card (RTX 3060, Linux) it picks High accur
 sentence takes 0.3 seconds with High accuracy and 0.1 with Balanced. Not tested yet: an NVIDIA card on Windows, and smaller
 NVIDIA cards.
 
-**Can you help fill the gaps?** [Open an issue](https://github.com/hellge90/STT/issues) and say which system
-and graphics card you have, what worked and what didn't. Attach the log: **Open log** in the
-STT Dictation window. It contains the sentences you dictated, so remove anything private first.
+## Something wrong?
+
+On Windows and Linux, click **Report a problem** in the STT Dictation window. It shows the whole report before you send it:
+your system and graphics card, the settings, the speech model, and the last lines of the log.
+
+- **What you dictate is not in it, and not in the log either.** The log only says how long a sentence took and how many
+  words it had. Tick **Include the last sentence it typed** if it heard you wrong and you want to show that.
+  For that, only the newest sentence is kept on your PC, apart from the log, until you dictate again or it restarts.
+- **Send** copies the report and opens GitHub. Press Ctrl+V there, then **Submit**. You need a free GitHub account, and
+  everyone can read what is posted there. **Copy** only copies it, so you can send it some other way.
+
+On a Mac, and for anything else, [open an issue](https://github.com/hellge90/STT/issues). Tell us which system and graphics
+card you have, what worked and what didn't. The Mac log does contain the sentences you dictated, so remove anything private
+before you attach it.
 
 ## License
 

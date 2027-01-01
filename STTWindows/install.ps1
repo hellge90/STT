@@ -66,7 +66,7 @@ function Stop-Stt {
 Stop-Stt
 New-Item -ItemType Directory -Path $Dir -Force | Out-Null
 if ($Src -ne $Dir) {
-    foreach ($f in "stt_windows.py", "settings_window.py", "presets.py", "stt.ico", "Uninstall.bat", "README.md", "how-it-works.png") {
+    foreach ($f in "stt_windows.py", "settings_window.py", "presets.py", "report.py", "stt.ico", "Uninstall.bat", "README.md", "how-it-works.png") {
         Copy-Item (Join-Path $Src $f) $Dir -Force
         Unblock-File (Join-Path $Dir $f)
     }
@@ -133,7 +133,7 @@ $Key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\STTDictation"
 New-Item -Path $Key -Force | Out-Null
 $Values = @{
     DisplayName     = "STT Dictation"
-    DisplayVersion  = "1.1"
+    DisplayVersion  = "1.3"
     DisplayIcon     = (Join-Path $Dir "stt.ico")
     Publisher       = "STT Dictation"
     Comments        = "Press a hotkey, talk, press it again: your words are typed"

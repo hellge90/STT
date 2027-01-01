@@ -58,7 +58,9 @@ The text is pasted through the clipboard, so it replaces what you had copied.
 
 ## Problems?
 
-- **See what it hears:** click **Open log** in the window. It shows each sentence, the language and how long it took.
+- **Tell us:** click **Report a problem** in the window. It shows the whole report first, without what you dictated.
+- **Look at the log:** click **Open log** in the window. It shows the language, the number of words and how long each
+  sentence took, but not what you said.
 - **No beep:** check the hotkey in the window, and that the status says **Ready**.
 - **Beeps, but nothing is pasted:** the text is still on your clipboard, so try Ctrl+V. Log out and back in once
   (so the paste-key permission takes effect), or set `STT_PASTE=ctrl-v` (see below).
@@ -96,6 +98,7 @@ Pasting instead of typing key by key is what makes it work on Wayland and with a
 | `setup.sh` / `uninstall.sh` | Install and remove |
 | `settings_window.py` | The STT Dictation window |
 | `stt_daemon.py` | The background program |
+| `report.py` | Puts together the problem report, without anything private |
 | `presets.py` | Reads the PC's specs and picks the speech model. The limits are at the top |
 | `stt-toggle` | What the shortcut runs (`toggle`, `start`, `stop`, `cancel`) |
 | `stt.env` | Default settings |

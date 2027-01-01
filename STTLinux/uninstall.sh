@@ -10,7 +10,7 @@ rm -f "$HOME/.config/systemd/user/stt.service"
 systemctl --user daemon-reload
 rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.github.hellge90.STTDictation.desktop"
 R="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-rm -f "$R"/stt.sock "$R"/stt.state "$R"/stt-log.txt "$R"/stt-{start,stop,cancel}.wav
+rm -f "$R"/stt.sock "$R"/stt.state "$R"/stt-log.txt "$R"/stt-last.txt "$R"/stt-{start,stop,cancel}.wav
 
 if command -v gsettings >/dev/null; then
   LIST="$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)"
