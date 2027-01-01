@@ -177,7 +177,9 @@ you it needs access to `/dev/uinput`; `setup.sh` step 2 shows the rule for that.
 
 **New: picking the speech model from the PC's specs.** Tested in the Windows 10 and Ubuntu virtual machines without a
 graphics card: Light and Balanced, hands-free, **Detect again**, updating and uninstalling. Light was 3 to 4.5 times faster
-than Balanced there. NVIDIA cards have only been tried with made-up specs (`python3 -m unittest discover tests`).
+than Balanced there. On a real NVIDIA card (RTX 3060, Linux) it picks High accuracy, and a 5-second
+sentence takes 0.3 seconds with High accuracy and 0.1 with Balanced. Not tested yet: an NVIDIA card on Windows, and smaller
+NVIDIA cards.
 
 **Can you help fill the gaps?** [Open an issue](https://github.com/hellge90/STT/issues) and say which system
 and graphics card you have, what worked and what didn't. Attach the log: **Open log** in the

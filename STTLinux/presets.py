@@ -14,7 +14,7 @@ PRESETS = {
 COMPUTE = {"cuda": "float16", "cpu": "int8"}
 MIN_RAM_GB = 7        # less gives light. 7, because a PC with 8 GB reports a bit less than 8
 BALANCED_VRAM_GB = 3  # less graphics memory than this gives light
-HIGH_VRAM_GB = 6      # from here high accuracy: it needs about 2.5 GB, and a game needs the rest
+HIGH_VRAM_GB = 6      # from here high accuracy: it needs about 2 GB, and a game needs the rest
 
 if os.name == "nt":
     _folder = os.path.join(os.environ.get("LOCALAPPDATA", os.path.dirname(os.path.abspath(__file__))), "STTDictation")
