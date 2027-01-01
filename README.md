@@ -38,7 +38,7 @@ Press a key, say it, and your words appear where your cursor is.</p>
 
 ### Windows 10 and 11
 
-1. [**Download the zip**](https://github.com/hellge90/STT/archive/refs/heads/main.zip) and unzip it.
+1. [**Download the zip**](https://github.com/hellge90/STT/releases/latest/download/STT-Dictation-Windows.zip) and unzip it.
 2. Open the `STTWindows` folder and double-click **Install.bat**. No admin password needed.
    If Windows says "Windows protected your PC", click **More info** → **Run anyway**.
 3. When the STT Dictation window says **Ready**, press **F11** and talk.
@@ -59,7 +59,7 @@ Allow the two things macOS asks about (Accessibility and Microphone), then press
 ### Linux
 
 ```bash
-wget -qO- https://github.com/hellge90/STT/archive/refs/heads/main.tar.gz | tar xz
+wget -qO- https://github.com/hellge90/STT/releases/latest/download/STT-Dictation-Linux.tar.gz | tar xz
 cd STT-main/STTLinux
 ./setup.sh
 ```
