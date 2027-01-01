@@ -32,7 +32,7 @@ Press a key, say it, and your words appear where your cursor is.</p>
 | Hands-free: say "Hey dude", or your own phrase (optional) | ✅ | ✅ | ✅ |
 | One window for all settings | ✅ | ✅ | ✅ |
 | Picks a speech model that suits the PC | ✅ |  | ✅ |
-| World of Warcraft chat | ✅ | ✅ |  |
+| World of Warcraft chat | ✅ | ✅ | ✅ |
 
 ## Install
 
@@ -173,7 +173,7 @@ you it needs access to `/dev/uinput`; `setup.sh` step 2 shows the rule for that.
 |---|---|---|
 | **Windows** | A fresh Windows 10 in a virtual machine, without a graphics card: install, dictation, silence timer, wake phrase, settings, start with Windows, uninstall | NVIDIA graphics cards, Windows 11, the real World of Warcraft (tried with a stand-in window) |
 | **Mac** | Automatically, on GitHub's Macs with macOS 15 and 26: install, dictation, silence timer, wake phrase, changing the hotkey, uninstall, with a computer voice through a virtual microphone | By a person on their own Mac: the permission questions, a real microphone, start at login, the real World of Warcraft |
-| **Linux** | A fresh Ubuntu 26.04 in a virtual machine, without a graphics card: install, update from the old version, dictation, silence timer, wake phrase, settings, start at login, uninstall. The previous version is used every day with an NVIDIA card | This version on an NVIDIA card, other distributions and desktops |
+| **Linux** | A fresh Ubuntu 26.04 in a virtual machine, without a graphics card: install, update from the old version, dictation, silence timer, wake phrase, settings, start at login, uninstall. The previous version is used every day with an NVIDIA card | Other distributions and desktops, the chat box option in the real World of Warcraft (tried with a stand-in window) |
 
 **New: picking the speech model from the PC's specs.** Tested in the Windows 10 and Ubuntu virtual machines without a
 graphics card: Light and Balanced, hands-free, **Detect again**, updating and uninstalling. Light was 3 to 4.5 times faster

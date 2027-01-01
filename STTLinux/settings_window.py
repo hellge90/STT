@@ -18,6 +18,8 @@ KEYS_PATH = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/st
 GNOME = "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "") and \
     Gio.SettingsSchemaSource.get_default().lookup(KEYS_SCHEMA, True) is not None
 
+WOW_KEYS = ["none", "enter", "space"]
+
 # Every language Whisper knows, except Cantonese (only its largest model knows that)
 LANGUAGES = {
     "en": "English", "no": "Norwegian", "sv": "Swedish", "da": "Danish", "de": "German", "fr": "French",
@@ -222,6 +224,15 @@ class Window(Adw.ApplicationWindow):
         row.add_suffix(self.phrase)
         self.wake = self.switch(row, yes("STT_WAKE", "no"))
         group.add(row)
+
+        group = Adw.PreferencesGroup(title="World of Warcraft")
+        page.append(group)
+        self.wow = Adw.ComboRow(title="Open the chat box for me", subtitle="Presses your chat key before the text is pasted",
+                                model=Gtk.StringList.new(["Off", "With Enter", "With Space"]))
+        key = get("STT_WOW_KEY", "none").lower()
+        self.wow.set_selected(WOW_KEYS.index(key) if key in WOW_KEYS else 0)
+        self.wow.connect("notify::selected", self.changed)
+        group.add(self.wow)
 
         bottom = Gtk.Box(spacing=8)
         for text, action in (("Open log", self.on_log), ("Uninstall…", self.on_uninstall)):
@@ -436,6 +447,7 @@ class Window(Adw.ApplicationWindow):
                             "STT_SILENCE": f"{self.silence.get_value():g}" if self.auto_stop.get_active() else "0",
                             "STT_WAKE": "yes" if self.wake.get_active() else "no",
                             "STT_WAKE_PHRASE": phrase or "Hey dude",
+                            "STT_WOW_KEY": WOW_KEYS[self.wow.get_selected()],
                             "STT_BEEPS": "yes" if self.beeps.get_active() else "no"})
         except OSError as e:
             return self.say(f"Could not save: {e}", bad=True)
