@@ -5,12 +5,14 @@ send the message. Runs Whisper locally (free, offline). Settings: settings.ini n
 import configparser, ctypes, difflib, os, queue, re, sys, threading, time, traceback
 from ctypes import wintypes
 
-import presets
+import presets, report
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(os.environ.get("LOCALAPPDATA", HERE), "STTDictation")
 os.makedirs(DATA, exist_ok=True)
-LOG = open(os.path.join(DATA, "stt.log"), "a", encoding="utf-8", buffering=1)
+LOGFILE = os.path.join(DATA, "stt.log")
+LASTFILE = os.path.join(DATA, "stt-last.txt")  # the last sentence, for a problem report; emptied at every start
+LOG = open(LOGFILE, "a", encoding="utf-8", buffering=1)
 
 
 if sys.stdout is None or sys.stderr is None:  # pythonw has no console: send library output to the log
@@ -63,6 +65,14 @@ if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
 with open(os.path.join(DATA, "stt.pid"), "w") as f:
     f.write(str(os.getpid()))
 set_state("loading")
+report.remember(LASTFILE, "")
+try:  # older versions logged what you said: take that out
+    old = open(LOGFILE, encoding="utf-8", errors="replace").read()
+    if report.clean(old) != old:
+        LOG.truncate(0)
+        LOG.write(report.clean(old))
+except OSError:
+    pass
 
 # ---------- Visual C++ runtime from the msvc-runtime pip package (a fresh Windows doesn't have it) ----------
 _vc = os.path.join(sys.prefix, "Scripts")
@@ -330,7 +340,7 @@ def main():
     if WAKE and where == "CPU" and not name.startswith(("tiny", "base")):
         # a small, quick model, so listening all the time stays light
         wake_model = whisper("base", device="cpu", compute_type="int8", cpu_threads=2)
-    log(f"model {name} on {where} ready in {time.time() - t:.1f}s, hotkey {HOTKEY}" + (f", wake phrase {WAKE!r}" if WAKE else ""))
+    log(f"model {name} on {where} ready in {time.time() - t:.1f}s, hotkey {HOTKEY}" + (", wake phrase on" if WAKE else ""))
 
     # chunks: the recording. heard: what the microphone picks up between recordings (only with a wake
     # phrase, a few seconds at most, never saved). heard_at: position of heard[0], counted in samples.
@@ -509,7 +519,8 @@ def main():
                 if strip:
                     rest = after_wake(text)
                     text = text if rest is None else rest
-                log(f"{len(audio)/RATE:.1f}s audio -> {time.time()-t0:.2f}s [{info.language}] {text!r}")
+                log(report.heard(len(audio) / RATE, time.time() - t0, info.language, text))
+                report.remember(LASTFILE, text)
                 if any(c.isalnum() for c in text):
                     wow = paste(text)
                     if wow:

@@ -2,8 +2,7 @@
 
 > 🧪 **Test version.** Tested on a fresh Windows 10 without a graphics card (about 3 seconds per
 > sentence there). NVIDIA cards, Windows 11 and the real World of Warcraft still need testing. If something doesn't work, or works well, please tell us
-> (Windows version, graphics card, what happened, and the log file
-> `%LOCALAPPDATA%\STTDictation\stt.log`).
+> with **Report a problem** in the STT Dictation window.
 
 ![How it works](how-it-works.png)
 
@@ -63,7 +62,7 @@ Press the **Windows key**, type **`stt`** and open **STT Dictation**. Everything
 - **Speech model:** **Automatic** picks Light, Balanced or High accuracy from your PC's memory and graphics card.
   Pick one yourself to override it. The line below shows what it picked and why, and **Detect again** looks again
 - **Sounds** and **World of Warcraft** options
-- **Open log** and **Uninstall...**
+- **Open log**, **Report a problem...** and **Uninstall...**
 
 Click **Save** after a change. You can close the window; dictation keeps running in the background.
 
@@ -95,6 +94,7 @@ installed in case something else uses it; remove it in Settings → Apps if not.
 | `Uninstall.bat` | Removes it completely |
 | `stt_windows.py` | The program that runs in the background |
 | `settings_window.py` | The STT Dictation window |
+| `report.py` | Puts together the problem report, without anything private |
 | `presets.py` | Reads the PC's specs and picks the speech model. The limits are at the top |
 | `settings.ini` | The settings (installed in `%LOCALAPPDATA%\Programs\STTDictation`) |
 
@@ -107,8 +107,9 @@ installed in case something else uses it; remove it in Settings → Apps if not.
 - **It stops while I'm still thinking:** raise the seconds of silence in the STT Dictation window.
 - **Too slow, or too many mistakes:** pick another **Speech model** in the STT Dictation window. Light is the fastest,
   High accuracy makes the fewest mistakes.
-- **Look at the log:** click **Open log** in the STT Dictation window. It shows each sentence it heard
-  and how long it took.
+- **Look at the log:** click **Open log** in the STT Dictation window. It shows the language, the number
+  of words and how long each sentence took, but not what you said.
+- **Tell us:** click **Report a problem...**. It shows the whole report first, without what you dictated.
 - **WoW chat opens but stays empty:** turn on **Open the chat box for me**, and don't have chat open
   before you press F11.
 

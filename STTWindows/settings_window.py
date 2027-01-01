@@ -5,12 +5,12 @@ import tkinter as tk
 from ctypes import wintypes
 from tkinter import ttk
 
-import presets
+import presets, report
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(os.environ.get("LOCALAPPDATA", HERE), "STTDictation")
 INI = os.path.join(HERE, "settings.ini")
-PIDFILE, STATEFILE, LOGFILE = (os.path.join(DATA, f) for f in ("stt.pid", "stt.state", "stt.log"))
+PIDFILE, STATEFILE, LOGFILE, LASTFILE = (os.path.join(DATA, f) for f in ("stt.pid", "stt.state", "stt.log", "stt-last.txt"))
 TITLE = "STT Dictation"
 
 kernel32, user32 = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("user32", use_last_error=True)
@@ -236,6 +236,7 @@ class Window:
         bottom.pack(fill="x", pady=(18, 0))
         ttk.Button(bottom, text="Uninstall...", command=self.on_uninstall).pack(side="left")
         ttk.Button(bottom, text="Open log", command=self.on_log).pack(side="left", padx=6)
+        ttk.Button(bottom, text="Report a problem...", command=self.on_report).pack(side="left")
         ttk.Button(bottom, text="Close", command=self.close).pack(side="right")
         self.save_btn = ttk.Button(bottom, text="Save", state="disabled", command=self.on_save)
         self.save_btn.pack(side="right", padx=6)
@@ -487,6 +488,66 @@ class Window:
             subprocess.Popen(["notepad.exe", LOGFILE])
         else:
             self.say("There is no log yet.")
+
+    def on_report(self):
+        win = tk.Toplevel(self.root)
+        win.title("Report a problem")
+        win.resizable(False, False)
+        win.transient(self.root)
+        win.geometry(f"+{self.root.winfo_rootx() - 20}+{max(0, self.root.winfo_rooty() - 10)}")
+        box = ttk.Frame(win, padding=16)
+        box.pack()
+        ttk.Label(box, text="What went wrong? If it heard you wrong, write what you said.").pack(anchor="w")
+        problem = tk.Text(box, height=3, width=66, font=("Segoe UI", 10), wrap="word")
+        problem.pack(pady=(4, 8))
+        include = tk.BooleanVar(value=False)
+        ttk.Checkbutton(box, text="Include the last sentence it typed", variable=include,
+                        command=lambda: show()).pack(anchor="w")
+        ttk.Label(box, text="This is the whole report. Nothing you dictated is in it unless you tick the box:",
+                  style="Hint.TLabel").pack(anchor="w", pady=(10, 2))
+        preview = tk.Text(box, height=14, width=78, font=("Consolas", 8), wrap="word", state="disabled", bg="#f4f4f4")
+        preview.pack()
+        ttk.Label(box, text="Send opens GitHub in your browser with the report copied: press Ctrl+V there, then Submit. "
+                  "You need a free GitHub account, and everyone can read what is posted there. Without an account, "
+                  "click Copy and send it to whoever gave you the program.", style="Hint.TLabel",
+                  wraplength=460).pack(anchor="w", pady=(8, 10))
+        cfg = read_settings()
+        get = lambda s, k: cfg.get(s, k, fallback="").strip()
+        settings = {k: get("general", k) for k in ("model", "device", "language", "languages", "stop_after_silence", "hotkey")}
+        settings.update({"hands-free": get("wake", "enabled"), "wow open_chat": get("wow", "open_chat"), "wow send": get("wow", "send")})
+        try:
+            with open(LOGFILE, encoding="utf-8", errors="replace") as f:
+                log = f.read()
+        except OSError:
+            log = ""
+
+        def text():
+            return report.build(log, settings, get("general", "device") or "auto", problem.get("1.0", "end"),
+                                report.last_sentence(LASTFILE) if include.get() else None)
+
+        def show():
+            preview.config(state="normal")
+            preview.delete("1.0", "end")
+            preview.insert("1.0", text())
+            preview.config(state="disabled")
+
+        def copy():
+            self.root.clipboard_clear()
+            self.root.clipboard_append(text())
+            self.root.update()
+            self.say("Report copied. Press Ctrl+V to paste it.")
+
+        def send():
+            copy()
+            os.startfile(report.ISSUES)
+
+        problem.bind("<KeyRelease>", lambda e: show())
+        ttk.Button(box, text="Send...", command=send).pack(side="right")
+        ttk.Button(box, text="Copy", command=copy).pack(side="right", padx=6)
+        ttk.Button(box, text="Close", command=win.destroy).pack(side="right")
+        show()
+        win.grab_set()
+        problem.focus_force()
 
     def on_uninstall(self):
         os.startfile(os.path.join(HERE, "Uninstall.bat"), cwd=os.environ.get("TEMP", HERE))
