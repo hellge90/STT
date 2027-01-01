@@ -45,9 +45,14 @@ and lets you change:
 | **Beep** | A rising beep when it starts listening, a falling one when it's done |
 | **Also start when I say** | Hands-free, off by default. Say "Hey dude", or your own phrase, and then your message |
 | **Speech model** | **Automatic** picks Light, Balanced or High accuracy from your PC's specs ([how](../README.md#it-picks-a-speech-model-for-your-pc)). Pick one yourself to override it, or click **Detect again** |
+| **World of Warcraft** | **Open the chat box for me**, off by default. Pick the key that opens chat in your game, Enter or Space |
 
 With hands-free on, the microphone listens all the time. The sound is checked on your PC and thrown away; nothing
 is saved or sent anywhere.
+
+**In World of Warcraft** (through Wine or Proton), turn on **Open the chat box for me**. Then press F11 while playing, without
+opening the chat yourself: it opens the chat box and pastes the text. Check it and press Enter to send. A chat message holds
+at most 255 characters, so keep it short.
 
 The text is pasted through the clipboard, so it replaces what you had copied.
 
@@ -67,6 +72,7 @@ These are in `~/.config/stt-dictation/stt.env`. Edit it, then run `systemctl --u
 | Setting | Default | Meaning |
 |---|---|---|
 | `STT_PASTE` | `shift-insert` | `ctrl-v` if an app ignores Shift+Insert, `none` for clipboard only |
+| `STT_WOW_KEY` | `none` | In World of Warcraft, press `enter` or `space` first to open the chat box |
 | `STT_MODEL` | `auto` | Picked from your PC's specs. Or `light`, `balanced`, `high`, or the name of a Whisper model |
 | `STT_DEVICE` | `auto` | `cuda` (GPU), `cpu`, or `auto` |
 | `STT_MAX_SEC` | `120` | Always stop listening after this long |

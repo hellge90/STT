@@ -11,6 +11,7 @@ Settings (environment variables; the STT Dictation window writes them to ~/.conf
   STT_WAKE         yes = also start when you say the wake phrase (default no)
   STT_WAKE_PHRASE  the wake phrase (default Hey dude)
   STT_BEEPS        yes | no (default yes)
+  STT_WOW_KEY      enter | space | none: in World of Warcraft, press this first to open the chat (default none = off)
   STT_PASTE        shift-insert | ctrl-v | ctrl-shift-v | none   (default shift-insert)
   STT_DEVICE       auto | cuda | cpu       (default auto: GPU if it works, else CPU)
   STT_MAX_SEC      auto-stop after this many seconds (default 120)
@@ -32,6 +33,7 @@ MODEL = env("STT_MODEL", "auto") or "auto"
 LANG = env("STT_LANG", "auto") or "auto"
 LANGS = [l.strip() for l in env("STT_LANGS", "en,no").split(",") if l.strip()]
 PASTE = env("STT_PASTE", "shift-insert")
+WOW_KEY = env("STT_WOW_KEY", "none").lower()
 DEVICE = env("STT_DEVICE", "auto")
 MAX_SEC = float(env("STT_MAX_SEC", "120"))
 try:  # seconds of silence that end the recording; 0 = only the hotkey does
@@ -60,7 +62,7 @@ def set_state(s):
 
 # ---------- virtual keyboard (raw /dev/uinput, no root needed with the logind ACL) ----------
 EV_SYN, EV_KEY = 0, 1
-KEYS = {"shift": 42, "ctrl": 29, "insert": 110, "v": 47}
+KEYS = {"shift": 42, "ctrl": 29, "insert": 110, "v": 47, "enter": 28, "space": 57}
 COMBOS = {"shift-insert": ["shift", "insert"], "ctrl-v": ["ctrl", "v"],
           "ctrl-shift-v": ["ctrl", "shift", "v"]}
 
@@ -121,6 +123,18 @@ def copy_text(text):
         subprocess.run(["xclip", "-selection", "primary"], **q)
     else:
         log("no clipboard tool found (install wl-clipboard or xclip)")
+
+
+# ---------- World of Warcraft ----------
+def in_wow():
+    """Whether World of Warcraft is the window in use. It runs through Wine, so X11 knows its title, on Wayland too."""
+    def xprop(*args):
+        return subprocess.run(["xprop", *args], capture_output=True, text=True, timeout=1).stdout
+    try:
+        window = re.search(r"0x[0-9a-f]+", xprop("-root", "_NET_ACTIVE_WINDOW"))
+        return bool(window) and bool(re.search(r'= "World of Warcraft"$', xprop("-id", window[0], "WM_NAME"), re.M))
+    except (OSError, subprocess.SubprocessError):  # no xprop, or no X11
+        return False
 
 
 # ---------- microphone ----------
@@ -394,6 +408,10 @@ def main():
                 copy_text(text + " ")
                 if kb:
                     time.sleep(0.05)
+                    if WOW_KEY in ("enter", "space") and in_wow():
+                        log(f"World of Warcraft: pressing {WOW_KEY} first")
+                        kb.combo([WOW_KEY])
+                        time.sleep(0.15)  # the game needs a moment to open the chat box
                     kb.combo(COMBOS[PASTE])
             except Exception:
                 log(traceback.format_exc())

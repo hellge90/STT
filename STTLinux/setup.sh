@@ -38,6 +38,7 @@ pkg() {
     pw-record:pacman) echo pipewire ;;    pw-record:zypper) echo pipewire-tools ;;
     wl-copy:*) echo wl-clipboard ;;
     xclip:*) echo xclip ;;
+    xprop:apt) echo x11-utils ;;          xprop:pacman) echo xorg-xprop ;; xprop:*) echo xprop ;;
     gsettings:apt) echo libglib2.0-bin ;; gsettings:zypper) echo glib2-tools ;; gsettings:*) echo glib2 ;;
     window:apt) echo python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 ;;   window:dnf) echo python3-gobject gtk4 libadwaita ;;
     window:pacman) echo python-gobject gtk4 libadwaita ;;       window:zypper) echo python3-gobject typelib-1_0-Gtk-4_0 typelib-1_0-Adw-1 ;;
@@ -48,6 +49,7 @@ need=()
 command -v pw-record >/dev/null || need+=("$(pkg pw-record)")
 if [ -n "${WAYLAND_DISPLAY:-}" ]; then command -v wl-copy >/dev/null || need+=("$(pkg wl-copy)")
 else command -v xclip >/dev/null || need+=("$(pkg xclip)"); fi
+command -v xprop >/dev/null || need+=("$(pkg xprop)")   # to see whether World of Warcraft is the window in use
 if [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]]; then command -v gsettings >/dev/null || need+=("$(pkg gsettings)"); fi
 python3 -c "import ensurepip, venv" 2>/dev/null || need+=("$(pkg venv)")
 WINDOW_CHECK='import gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1"); from gi.repository import Adw'
