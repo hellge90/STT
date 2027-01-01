@@ -186,6 +186,7 @@ class Window:
 
         box = ttk.LabelFrame(main, text="Dictation", padding=12)
         box.pack(fill="x")
+        box.columnconfigure(1, weight=1)
         row = ttk.Frame(box)
         row.grid(row=0, column=0, columnspan=2, sticky="we")
         ttk.Label(row, text="Languages:").pack(side="left")
