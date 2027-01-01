@@ -23,7 +23,7 @@ if [ "${1:-}" = "--all" ]; then
   # Hugging Face keeps the models' data in a folder shared with other programs, so let it delete only ours
   "$DIR/.venv/bin/python" - <<'EOF'
 from huggingface_hub import scan_cache_dir
-ours = {"Systran/faster-whisper-small", "Systran/faster-whisper-base", "mobiuslabsgmbh/faster-whisper-large-v3-turbo"}
+ours = {"Systran/faster-whisper-small", "Systran/faster-whisper-base", "Systran/faster-whisper-base.en", "mobiuslabsgmbh/faster-whisper-large-v3-turbo"}
 cache = scan_cache_dir()
 found = [rev.commit_hash for repo in cache.repos if repo.repo_id in ours for rev in repo.revisions]
 if found:

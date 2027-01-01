@@ -99,7 +99,7 @@ function Get-Setting($name) {
     if ($value) { $value } else { "auto" }
 }
 # presets.py looks at the PC's specs, unless you picked a model yourself
-$Model = & $Py -c ($DllDir + "sys.path.insert(0, sys.argv[1]); import presets; print(presets.model_to_download(*sys.argv[2:]))") $Dir (Get-Setting "model") (Get-Setting "device") | Select-Object -Last 1
+$Model = & $Py -c ($DllDir + "sys.path.insert(0, sys.argv[1]); import presets; print(presets.model_to_download(*sys.argv[2:]))") $Dir (Get-Setting "model") (Get-Setting "device") (Get-Setting "language") (Get-Setting "languages") | Select-Object -Last 1
 if ($LASTEXITCODE -ne 0 -or -not $Model) { Fail "Could not pick a speech model. The error is shown above." }
 Say "3/5 Downloading Whisper model '$Model' (once; up to 1.6 GB)"
 $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"

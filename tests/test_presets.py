@@ -18,7 +18,7 @@ def specs(**changes):
     return {"ram_gb": 31.2, "cores": 8, "gpu": "NVIDIA Test", "vram_gb": 12.0, "cuda": True, **changes}
 
 
-def load_model(program, model="auto", device="auto", found="high", cuda=1, gpu_works=True):
+def load_model(program, model="auto", device="auto", found="high", cuda=1, gpu_works=True, lang="auto", langs=("en", "no")):
     """Run load_model() from one of the programs with a pretend speech engine. Returns (result, models asked for)."""
     tree = ast.parse(read(program))
     func = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "load_model")
@@ -31,6 +31,7 @@ def load_model(program, model="auto", device="auto", found="high", cuda=1, gpu_w
         return mock.Mock()
 
     scope = {"presets": presets, "whisper": whisper, "MODEL": model, "DEVICE": device, "RATE": 16000,
+             "LANG": lang, "LANGS": list(langs),
              "np": mock.Mock(), "log": lambda *a: None}
     fakes = {"ctranslate2": types.SimpleNamespace(get_cuda_device_count=lambda: cuda), "numpy": mock.Mock()}
     with mock.patch.dict(sys.modules, fakes), \
@@ -134,6 +135,8 @@ class Saving(unittest.TestCase):
         self.assertEqual(presets.model_to_download("auto", "auto"), "large-v3-turbo")
         self.assertEqual(presets.model_to_download("auto", "cpu"), "base")
         self.assertEqual(presets.model_to_download("medium", "auto"), "medium")
+        self.assertEqual(presets.model_to_download("auto", "cpu", "auto", "en"), "base.en")
+        self.assertEqual(presets.model_to_download("auto", "cpu", "auto", "en,no"), "base")
 
 
 class LoadModel(unittest.TestCase):
@@ -160,6 +163,16 @@ class LoadModel(unittest.TestCase):
         self.each(("base", "CPU"), model="light", found="high")
         self.each(("small", "CPU"), model="balanced", found="light", cuda=0)
         self.each(("large-v3-turbo", "GPU"), model="high", found="light")
+
+    def test_only_english(self):
+        for english in ({"langs": ["en"]}, {"lang": "en"}):
+            self.each(("base.en", "CPU"), [("base.en", "cpu", "int8")], found="light", **english)
+            self.each(("base.en", "CPU"), found="high", gpu_works=False, **english)
+            self.each(("base.en", "CPU"), model="light", **english)
+            self.each(("large-v3-turbo", "GPU"), found="high", **english)
+            self.each(("base", "CPU"), model="base", cuda=0, **english)
+        for other in ({"langs": []}, {"langs": ["de"]}, {"lang": "no", "langs": ["en"]}):
+            self.each(("base", "CPU"), found="light", **other)
 
     def test_device_setting(self):
         self.each(("base", "CPU"), [("base", "cpu", "int8")], device="cpu", found="high")

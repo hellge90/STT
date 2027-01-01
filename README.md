@@ -79,7 +79,7 @@ settings. It only reads the specs: there is no speed test, and nothing is sent a
 
 | Setting | Picked when | Speech model | Runs on |
 |---|---|---|---|
-| **Light** | No usable NVIDIA card, less than 3 GB of graphics memory, less than 8 GB of memory, or something can't be read | `base` (150 MB) | Processor |
+| **Light** | No usable NVIDIA card, less than 3 GB of graphics memory, less than 8 GB of memory, or something can't be read | `base.en` (150 MB), which only knows English. `base` if you tick another language | Processor |
 | **Balanced** | NVIDIA card with 3 to 6 GB | `small` (490 MB) | Graphics card |
 | **High accuracy** | NVIDIA card with 6 GB or more | `large-v3-turbo` (1.6 GB) | Graphics card |
 
@@ -109,13 +109,14 @@ is built by GitHub with [`build.sh`](STTMac/build.sh). The installers only downl
 | **A Whisper speech model** | Knows the languages | [Hugging Face](https://huggingface.co) | see below |
 
 **There are no separate language packs.** One Whisper model knows all the languages, so ticking another
-language downloads nothing. Which model you get [depends on your PC](#it-picks-a-speech-model-for-your-pc):
+language downloads nothing (except with Light, which starts with an English-only model). Which model you get [depends on your PC](#it-picks-a-speech-model-for-your-pc):
 
 | Model | Used for | Size |
 |---|---|---|
 | [`large-v3-turbo`](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo) | High accuracy | 1.6 GB |
 | [`small`](https://huggingface.co/Systran/faster-whisper-small) | Balanced, and Macs | 490 MB |
-| [`base`](https://huggingface.co/Systran/faster-whisper-base) | Light, and to listen for the wake phrase when it runs on the processor | 150 MB |
+| [`base.en`](https://huggingface.co/Systran/faster-whisper-base.en) | Light, with only English ticked | 150 MB |
+| [`base`](https://huggingface.co/Systran/faster-whisper-base) | Light with other languages, and to listen for the wake phrase when it runs on the processor | 150 MB |
 
 **Where it ends up on Windows:** the program in `%LOCALAPPDATA%\Programs\STTDictation`, the log in
 `%LOCALAPPDATA%\STTDictation`, and the speech models in `%USERPROFILE%\.cache\huggingface`. It also adds one

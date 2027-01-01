@@ -56,7 +56,7 @@ Press the **Windows key**, type **`stt`** and open **STT Dictation**. Everything
 - **Status:** whether it is ready, starting, or needs something from you, and a **Start/Stop** button
 - **Hotkey:** click **Change...**, press the key or combination you want (like F9 or Ctrl+Alt+Space)
 - **Languages:** tick the ones you speak (about 100 to pick from). With several ticked it detects which
-  one you use each time. English + Norwegian by default
+  one you use each time. English by default
 - **Stop by itself when I have been quiet for ... seconds:** 2 by default. Set it higher if you like
   to think in the middle of a sentence, or turn it off to always end with the hotkey
 - **Also start when I say ...:** hands-free, off by default. See below

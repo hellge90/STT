@@ -5,8 +5,9 @@ import ctypes, json, os, subprocess
 
 # ---------- the settings and when they are picked: edit here ----------
 # device: where it runs when the device setting is "auto". On a PC without a usable NVIDIA card that is always "cpu".
+# english: used instead of model when English is the only language ticked; it is the same size and better at English.
 PRESETS = {
-    "light": {"label": "Light", "model": "base", "device": "cpu"},
+    "light": {"label": "Light", "model": "base", "english": "base.en", "device": "cpu"},
     "balanced": {"label": "Balanced", "model": "small", "device": "cuda"},
     "high": {"label": "High accuracy", "model": "large-v3-turbo", "device": "cuda"},
 }
@@ -115,22 +116,29 @@ def forget():
         pass
 
 
-def choose(model, device, picked):
+def only_english(lang, langs):
+    return lang == "en" or (lang == "auto" and langs == ["en"])
+
+
+def choose(model, device, picked, english=False):
     """What to load: (model, whether to try the graphics card, model for the processor if that is not used).
-    model and device are the user's settings: "auto", one of PRESETS or the name of a Whisper model."""
+    model and device are the user's settings: "auto", one of PRESETS or the name of a Whisper model.
+    english: whether English is the only language ticked."""
+    name = lambda p: p.get("english", p["model"]) if english else p["model"]
     if model in ("", "auto"):
         p = PRESETS["light" if device == "cpu" else picked]
-        fallback = PRESETS["light"]["model"]
+        fallback = name(PRESETS["light"])
     else:
         p = PRESETS.get(model, {"model": model, "device": "cuda"})
-        fallback = p["model"]
+        fallback = name(p)
     gpu = device == "cuda" or (device != "cpu" and p["device"] == "cuda")
-    return p["model"], gpu, p["model"] if not gpu else fallback
+    return name(p), gpu, fallback if gpu else name(p)
 
 
-def model_to_download(model, device):
+def model_to_download(model, device, lang="auto", langs=""):
     """For the installers: look at the PC (again) and say which Whisper model it will use."""
-    return choose(model, device, detect()["setting"])[0]
+    langs = [l.strip() for l in langs.split(",") if l.strip()]
+    return choose(model, device, detect()["setting"], only_english(lang, langs))[0]
 
 
 def describe(found, device="auto"):

@@ -106,9 +106,11 @@ mkdir -p "$(dirname "$CONFIG")"
 [ -f "$CONFIG" ] || cp "$DIR/stt.env" "$CONFIG"   # your settings; kept when you run this again
 MODEL="$(grep -E '^STT_MODEL=' "$CONFIG" | cut -d= -f2 || true)"
 DEVICE="$(grep -E '^STT_DEVICE=' "$CONFIG" | cut -d= -f2 || true)"
+LANG_SET="$(grep -E '^STT_LANG=' "$CONFIG" | cut -d= -f2 || true)"
+LANGS_SET="$(grep -E '^STT_LANGS=' "$CONFIG" | cut -d= -f2 || true)"
 # presets.py looks at the PC's specs, unless you picked a model yourself
 MODEL="$("$VENV/bin/python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import presets; print(presets.model_to_download(*sys.argv[2:]))' \
-  "$DIR" "${MODEL:-auto}" "${DEVICE:-auto}")"
+  "$DIR" "${MODEL:-auto}" "${DEVICE:-auto}" "${LANG_SET:-auto}" "$LANGS_SET")"
 say "4/6 Downloading Whisper model '$MODEL' (once; 1.6 GB for large-v3-turbo, 490 MB for small, 150 MB for base)"
 "$VENV/bin/python" -c "from faster_whisper.utils import download_model; print(download_model('$MODEL'))" 2>&1 \
   | grep -v 'HF_TOKEN' || true
