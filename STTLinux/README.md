@@ -15,7 +15,7 @@
 You need a microphone and PipeWire audio (the default on current Ubuntu, Fedora, Arch, Mint, Pop!_OS, ...).
 
 ```bash
-wget -qO- https://github.com/hellge90/STT/archive/refs/heads/main.tar.gz | tar xz
+wget -qO- https://github.com/hellge90/STT/releases/latest/download/STT-Dictation-Linux.tar.gz | tar xz
 cd STT-main/STTLinux
 ./setup.sh
 ```
