@@ -4,7 +4,7 @@ focused window. Recording ends after a few seconds of silence, or on the next to
 
 Control it through the Unix socket with `stt-toggle` (toggle | start | stop | cancel).
 Settings (environment variables; the STT Dictation window writes them to ~/.config/stt-dictation/stt.env):
-  STT_MODEL        Whisper model, or "auto" (large-v3-turbo on an NVIDIA GPU, small without)
+  STT_MODEL        auto (picked from this PC's specs, see presets.py), light, balanced, high, or a Whisper model
   STT_LANG         language code or "auto" (default auto)
   STT_LANGS        with auto: only pick among these (default en,no; empty = any language)
   STT_SILENCE      stop after this many seconds of silence (default 2, 0 = off)
@@ -17,6 +17,7 @@ Settings (environment variables; the STT Dictation window writes them to ~/.conf
 """
 import difflib, fcntl, os, queue, re, shutil, socket, struct, subprocess, threading, time, traceback, wave
 import numpy as np
+import presets
 
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 SOCK = os.path.join(RUNTIME, "stt.sock")
@@ -169,19 +170,22 @@ def whisper(name, **options):
 
 def load_model():
     import ctranslate2
+    found = presets.saved()
+    if not found:  # the first launch, or "Detect again" in the window
+        found = presets.detect()
+        log("this PC:", found["specs"], "-> picked", found["setting"])
+    name, gpu, cpu_name = presets.choose(MODEL, DEVICE, found["setting"])
     # look for an NVIDIA GPU first: trying the GPU model would download all of it (1.6 GB)
-    if DEVICE == "cuda" or (DEVICE == "auto" and ctranslate2.get_cuda_device_count() > 0):
+    if gpu and (DEVICE == "cuda" or ctranslate2.get_cuda_device_count() > 0):
         try:
-            name = "large-v3-turbo" if MODEL == "auto" else MODEL
-            m = whisper(name, device="cuda", compute_type="float16")
+            m = whisper(name, device="cuda", compute_type=presets.COMPUTE["cuda"])
             m.transcribe(np.zeros(RATE, np.float32), beam_size=1)  # warm up CUDA kernels
             return m, name, "GPU"
         except Exception as e:
             if DEVICE == "cuda":
                 raise
             log(f"GPU not used ({e}); running on CPU")
-    name = "small" if MODEL == "auto" else MODEL
-    return whisper(name, device="cpu", compute_type="int8"), name, "CPU"
+    return whisper(cpu_name, device="cpu", compute_type=presets.COMPUTE["cpu"]), cpu_name, "CPU"
 
 
 # ---------- wake phrase ----------

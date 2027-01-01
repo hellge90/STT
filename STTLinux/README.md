@@ -7,8 +7,8 @@
 - **Free and private.** Whisper, OpenAI's open speech recognition model, runs on your own PC. No account, and
   no internet needed once it's installed.
 - **Works everywhere you can type:** browser, Discord, terminal, code editor, game chat.
-- **Fast.** About half a second per sentence on an NVIDIA graphics card. Without one it uses a smaller model
-  and takes a few seconds.
+- **Fast.** About half a second per sentence on an NVIDIA graphics card. It picks a speech model that suits
+  your PC, and a smaller one without such a card.
 
 ## Set it up
 
@@ -44,6 +44,7 @@ and lets you change:
 | **Stop by itself when I go quiet** | 2 seconds by default. Turn it off to stop with the hotkey instead |
 | **Beep** | A rising beep when it starts listening, a falling one when it's done |
 | **Also start when I say** | Hands-free, off by default. Say "Hey dude", or your own phrase, and then your message |
+| **Speech model** | **Automatic** picks Light, Balanced or High accuracy from your PC's specs ([how](../README.md#it-picks-a-speech-model-for-your-pc)). Pick one yourself to override it, or click **Detect again** |
 
 With hands-free on, the microphone listens all the time. The sound is checked on your PC and thrown away; nothing
 is saved or sent anywhere.
@@ -66,7 +67,7 @@ These are in `~/.config/stt-dictation/stt.env`. Edit it, then run `systemctl --u
 | Setting | Default | Meaning |
 |---|---|---|
 | `STT_PASTE` | `shift-insert` | `ctrl-v` if an app ignores Shift+Insert, `none` for clipboard only |
-| `STT_MODEL` | `auto` | `large-v3-turbo` with an NVIDIA card, `small` without. Or name another Whisper model |
+| `STT_MODEL` | `auto` | Picked from your PC's specs. Or `light`, `balanced`, `high`, or the name of a Whisper model |
 | `STT_DEVICE` | `auto` | `cuda` (GPU), `cpu`, or `auto` |
 | `STT_MAX_SEC` | `120` | Always stop listening after this long |
 
@@ -89,6 +90,7 @@ Pasting instead of typing key by key is what makes it work on Wayland and with a
 | `setup.sh` / `uninstall.sh` | Install and remove |
 | `settings_window.py` | The STT Dictation window |
 | `stt_daemon.py` | The background program |
+| `presets.py` | Reads the PC's specs and picks the speech model. The limits are at the top |
 | `stt-toggle` | What the shortcut runs (`toggle`, `start`, `stop`, `cancel`) |
 | `stt.env` | Default settings |
 

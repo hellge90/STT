@@ -26,7 +26,7 @@ It starts by itself with Windows from now on. After you log in it can take up to
 double beep; the hotkey does nothing until then. You can delete the folder you unzipped.
 
 Best with an NVIDIA graphics card (about half a second per sentence). Without one it still
-works, just slower, using a smaller model.
+works, using a smaller model.
 
 ## Use
 
@@ -60,6 +60,8 @@ Press the **Windows key**, type **`stt`** and open **STT Dictation**. Everything
 - **Stop by itself when I have been quiet for ... seconds:** 2 by default. Set it higher if you like
   to think in the middle of a sentence, or turn it off to always end with the hotkey
 - **Also start when I say ...:** hands-free, off by default. See below
+- **Speech model:** **Automatic** picks Light, Balanced or High accuracy from your PC's memory and graphics card.
+  Pick one yourself to override it. The line below shows what it picked and why, and **Detect again** looks again
 - **Sounds** and **World of Warcraft** options
 - **Open log** and **Uninstall...**
 
@@ -93,6 +95,7 @@ installed in case something else uses it; remove it in Settings → Apps if not.
 | `Uninstall.bat` | Removes it completely |
 | `stt_windows.py` | The program that runs in the background |
 | `settings_window.py` | The STT Dictation window |
+| `presets.py` | Reads the PC's specs and picks the speech model. The limits are at the top |
 | `settings.ini` | The settings (installed in `%LOCALAPPDATA%\Programs\STTDictation`) |
 
 ## Problems?
@@ -102,6 +105,8 @@ installed in case something else uses it; remove it in Settings → Apps if not.
 - **Low single beep / nothing happens:** another program uses that key. Pick another in the STT Dictation window.
 - **Beeps, but no text:** check the microphone in Windows Settings → System → Sound → Input.
 - **It stops while I'm still thinking:** raise the seconds of silence in the STT Dictation window.
+- **Too slow, or too many mistakes:** pick another **Speech model** in the STT Dictation window. Light is the fastest,
+  High accuracy makes the fewest mistakes.
 - **Look at the log:** click **Open log** in the STT Dictation window. It shows each sentence it heard
   and how long it took.
 - **WoW chat opens but stays empty:** turn on **Open the chat box for me**, and don't have chat open
