@@ -94,10 +94,7 @@ def saved():
         return None
 
 
-def detect():
-    """Read the specs, pick a setting and save it."""
-    specs = read_specs()
-    found = {"setting": pick(specs), "specs": specs}
+def save(found):
     try:
         os.makedirs(os.path.dirname(SAVED), exist_ok=True)
         with open(SAVED + ".new", "w", encoding="utf-8") as f:
@@ -105,7 +102,21 @@ def detect():
         os.replace(SAVED + ".new", SAVED)
     except OSError:  # then it is picked again next time
         pass
+
+
+def detect():
+    """Read the specs, pick a setting and save it."""
+    specs = read_specs()
+    found = {"setting": pick(specs), "specs": specs}
+    save(found)
     return found
+
+
+def card_used(found, used):
+    """Remember whether the graphics card really worked, so the window shows what is running. It is tried again every start."""
+    if found.get("card_failed", False) == used:
+        found["card_failed"] = not used
+        save(found)
 
 
 def forget():
@@ -148,6 +159,8 @@ def describe(found, device="auto"):
     s, size = found["specs"], lambda gb: f"{gb:.0f} GB" if gb else "unknown"
     if device == "cpu":
         name, card = "light", "set to use only the processor"
+    elif found.get("card_failed") and s.get("gpu"):
+        name, card = "light", f"{s['gpu']} could not be used, see the log"
     else:
         name = found["setting"]
         card = f"{s.get('gpu')} with {size(s.get('vram_gb'))}" if s.get("gpu") and s.get("cuda") else "no usable NVIDIA card"

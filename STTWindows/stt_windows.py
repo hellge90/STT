@@ -288,11 +288,14 @@ def load_model():
         try:
             m = whisper(name, device="cuda", compute_type=presets.COMPUTE["cuda"])
             m.transcribe(np.zeros(RATE, np.float32), beam_size=1)
+            presets.card_used(found, True)
             return m, name, "GPU"
         except Exception as e:
             if DEVICE == "cuda":
                 raise
             log("GPU not used:", e)
+    if gpu:
+        presets.card_used(found, False)
     return whisper(cpu_name, device="cpu", compute_type=presets.COMPUTE["cpu"]), cpu_name, "CPU"
 
 
