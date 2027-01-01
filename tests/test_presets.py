@@ -18,11 +18,16 @@ def specs(**changes):
     return {"ram_gb": 31.2, "cores": 8, "gpu": "NVIDIA Test", "vram_gb": 12.0, "cuda": True, **changes}
 
 
-def load_model(program, model="auto", device="auto", found="high", cuda=1, gpu_works=True, lang="auto", langs=("en", "no")):
+saves = []  # what load_model() saved
+
+
+def load_model(program, model="auto", device="auto", found="high", cuda=1, gpu_works=True, lang="auto", langs=("en", "no"),
+               failed=False):
     """Run load_model() from one of the programs with a pretend speech engine. Returns (result, models asked for)."""
     tree = ast.parse(read(program))
     func = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "load_model")
     asked = []
+    saves.clear()
 
     def whisper(name, device, compute_type):
         asked.append((name, device, compute_type))
@@ -35,7 +40,8 @@ def load_model(program, model="auto", device="auto", found="high", cuda=1, gpu_w
              "np": mock.Mock(), "log": lambda *a: None}
     fakes = {"ctranslate2": types.SimpleNamespace(get_cuda_device_count=lambda: cuda), "numpy": mock.Mock()}
     with mock.patch.dict(sys.modules, fakes), \
-            mock.patch.object(presets, "saved", lambda: {"setting": found, "specs": specs()}):
+            mock.patch.object(presets, "saved", lambda: {"setting": found, "specs": specs(), "card_failed": failed}), \
+            mock.patch.object(presets, "save", saves.append):
         exec(compile(ast.Module([func], []), program, "exec"), scope)
         return scope["load_model"]()[1:], asked
 
@@ -156,6 +162,21 @@ class LoadModel(unittest.TestCase):
     def test_graphics_card_fails(self):
         self.each(("base", "CPU"), found="high", gpu_works=False)
         self.each(("base", "CPU"), [("base", "cpu", "int8")], found="high", cuda=0)
+
+    def test_window_shows_what_runs(self):
+        for program in ("STTLinux/stt_daemon.py", "STTWindows/stt_windows.py"):
+            for broken in ({"gpu_works": False}, {"cuda": 0}):
+                load_model(program, **broken)
+                self.assertEqual(saves[0]["setting"], "high")  # so the card is tried again next time
+                self.assertEqual(presets.describe(saves[0]), "Light (NVIDIA Test could not be used, see the log, "
+                                 "31 GB memory, 8 processor threads)")
+                load_model(program, failed=True, **broken)
+                self.assertEqual(saves, [])  # nothing new to save
+            load_model(program, failed=True)  # the card works again
+            self.assertTrue(presets.describe(saves[0]).startswith("High accuracy"))
+            for fine in ({}, {"found": "light"}, {"device": "cpu"}):
+                load_model(program, **fine)
+                self.assertEqual(saves, [])
 
     def test_your_own_choice_wins(self):
         self.each(("medium", "GPU"), model="medium", found="light")
