@@ -83,6 +83,8 @@ settings. It only reads the specs: there is no speed test, and nothing is sent a
 | **Balanced** | NVIDIA card with 3 to 6 GB | `small` (490 MB) | Graphics card |
 | **High accuracy** | NVIDIA card with 6 GB or more | `large-v3-turbo` (1.6 GB) | Graphics card |
 
+- **AMD Radeon and Intel graphics cards can't be used.** The speech engine, faster-whisper, only supports NVIDIA
+  cards, so those PCs get Light, on the processor.
 - **Change it yourself:** under **Speech model** in the STT Dictation window, pick another setting and click
   **Save**. If you pick Balanced or High accuracy without an NVIDIA card, it runs on the processor, which is slower.
 - **See what it picked:** the window shows the setting and the specs it is based on. Click **Detect again** after
@@ -173,8 +175,9 @@ you it needs access to `/dev/uinput`; `setup.sh` step 2 shows the rule for that.
 | **Mac** | Automatically, on GitHub's Macs with macOS 15 and 26: install, dictation, silence timer, wake phrase, changing the hotkey, uninstall, with a computer voice through a virtual microphone | By a person on their own Mac: the permission questions, a real microphone, start at login, the real World of Warcraft |
 | **Linux** | A fresh Ubuntu 26.04 in a virtual machine, without a graphics card: install, update from the old version, dictation, silence timer, wake phrase, settings, start at login, uninstall. The previous version is used every day with an NVIDIA card | This version on an NVIDIA card, other distributions and desktops |
 
-**New and not tried on real PCs yet:** picking the speech model from the PC's specs. So far it has only been tested with
-made-up specs (`python3 -m unittest discover tests`).
+**New: picking the speech model from the PC's specs.** Tested in the Ubuntu virtual machine without a graphics card: Light
+and Balanced, hands-free, **Detect again**, updating and uninstalling. Not tested yet: Windows, and NVIDIA cards, which have
+only been tried with made-up specs (`python3 -m unittest discover tests`).
 
 **Can you help fill the gaps?** [Open an issue](https://github.com/hellge90/STT/issues) and say which system
 and graphics card you have, what worked and what didn't. Attach the log: **Open log** in the
