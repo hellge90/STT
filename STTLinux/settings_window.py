@@ -197,17 +197,6 @@ class Window(Adw.ApplicationWindow):
         self.beeps = self.switch(row, yes("STT_BEEPS", "yes"))
         group.add(row)
 
-        group = Adw.PreferencesGroup(title="Hands-free")
-        page.append(group)
-        row = Adw.ActionRow(title="Also start when I say",
-                            subtitle="The microphone then listens all the time. Nothing is saved or leaves this PC.")
-        self.phrase = Gtk.Entry(text=get("STT_WAKE_PHRASE", "Hey dude") or "Hey dude", valign=Gtk.Align.CENTER,
-                                width_chars=12, max_width_chars=12)
-        self.phrase.connect("changed", self.changed)
-        row.add_suffix(self.phrase)
-        self.wake = self.switch(row, yes("STT_WAKE", "no"))
-        group.add(row)
-
         group = Adw.PreferencesGroup(title="Speech model")
         page.append(group)
         self.model = get("STT_MODEL", "auto") or "auto"
@@ -222,6 +211,17 @@ class Window(Adw.ApplicationWindow):
         again.connect("clicked", self.on_detect)
         self.picked.add_suffix(again)
         group.add(self.picked)
+
+        group = Adw.PreferencesGroup(title="Hands-free")
+        page.append(group)
+        row = Adw.ActionRow(title="Also start when I say",
+                            subtitle="The microphone then listens all the time. Nothing is saved or leaves this PC.")
+        self.phrase = Gtk.Entry(text=get("STT_WAKE_PHRASE", "Hey dude") or "Hey dude", valign=Gtk.Align.CENTER,
+                                width_chars=12, max_width_chars=12)
+        self.phrase.connect("changed", self.changed)
+        row.add_suffix(self.phrase)
+        self.wake = self.switch(row, yes("STT_WAKE", "no"))
+        group.add(row)
 
         bottom = Gtk.Box(spacing=8)
         for text, action in (("Open log", self.on_log), ("Uninstall…", self.on_uninstall)):
